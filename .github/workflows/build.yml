@@ -1,0 +1,98 @@
+# Build single-file executables for Linux and Windows.
+# - Manually (Actions > Build executables > Run workflow): files appear as workflow artifacts.
+# - On a published GitHub release: the files are also attached to that release.
+name: Build executables
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04        # older glibc = runs on more Linux distributions
+            asset: linux-x86_64
+          - os: windows-latest
+            asset: windows-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 libxcb-render-util0
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r packaging/requirements-build.txt
+
+      - name: Unit tests (Linux)
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s tests
+
+      - name: Build
+        run: python packaging/build.py
+
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set +e
+          timeout 20 ./dist/HPMulti-Tool --simulate
+          code=$?
+          # 124 = still running when the timeout hit, i.e. the window came up fine
+          test "$code" -eq 124 || { echo "executable exited with code $code"; exit 1; }
+
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\HPMulti-Tool.exe -ArgumentList '--simulate' -PassThru
+          Start-Sleep -Seconds 25
+          $p.Refresh()
+          if ($p.HasExited) { throw "executable exited with code $($p.ExitCode)" }
+          $title = $p.MainWindowTitle
+          Stop-Process -Id $p.Id -Force
+          Write-Host "window title: $title"
+          # a PyInstaller error dialog would keep the process alive with a different title
+          if ($title -notlike 'HPMulti-Tool*') { throw "main window did not open" }
+
+      - name: Rename
+        id: name
+        shell: bash
+        run: |
+          version=$(python -c "import hpmultitool; print(hpmultitool.__version__)")
+          ext=""; [ "$RUNNER_OS" = "Windows" ] && ext=".exe"
+          file="HPMulti-Tool-v${version}-${{ matrix.asset }}${ext}"
+          mv "dist/HPMulti-Tool${ext}" "dist/${file}"
+          echo "file=dist/${file}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ steps.name.outputs.file }}
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.name.outputs.file }}" --clobber

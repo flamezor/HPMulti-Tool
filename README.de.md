@@ -38,6 +38,20 @@ Läuft unter Linux und Windows (Python 3.10+, Qt/PySide6). Oberfläche auf Deuts
 
 ## Start
 
+**Fertige Programmdatei (ohne Python)**
+
+Auf der [Release-Seite](https://github.com/flamezor/HPMulti-Tool/releases/latest) die Datei für
+das eigene System herunterladen:
+
+- Windows: `HPMulti-Tool-v…-windows-x64.exe`, dann doppelklicken.
+- Linux: `HPMulti-Tool-v…-linux-x86_64`, dann einmalig mit `chmod +x HPMulti-Tool-v…-linux-x86_64`
+  ausführbar machen und starten. Es gelten dieselben Voraussetzungen wie unten (`dialout`,
+  `libxcb-cursor0`).
+
+Die Programmdatei ist eine einzelne Datei. Sie entpackt sich bei jedem Start, deshalb dauert der
+Start ein paar Sekunden. `--simulate` und `--lang` funktionieren wie bei `start.sh`. Aus dem
+Quellcode starten:
+
 **Linux**
 
 ```bash
@@ -92,6 +106,12 @@ Das Hilfefenster (F1) erklärt alle Funktionen ausführlich.
 
 Siehe [README.md](README.md#development). Texte im Code sind englisch; die deutsche
 Übersetzung steht in `hpmultitool/i18n_de.py`.
+
+**Programmdatei bauen:** `.venv/bin/pip install -r packaging/requirements-build.txt`, dann
+`.venv/bin/python packaging/build.py` – ergibt `dist/HPMulti-Tool` (unter Windows
+`dist\HPMulti-Tool.exe`). PyInstaller baut nur für das System, auf dem es läuft. Der Workflow
+`.github/workflows/build.yml` baut beide Varianten auf GitHub (*Actions › Build executables › Run
+workflow*) und hängt sie an jedes veröffentlichte Release an.
 
 ## Lizenz
 

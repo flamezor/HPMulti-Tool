@@ -40,6 +40,18 @@ German.
 
 ## Getting started
 
+**Ready-made executable (no Python needed)**
+
+Download the file for your system from the
+[Releases page](https://github.com/flamezor/HPMulti-Tool/releases/latest):
+
+- Windows: `HPMulti-Tool-v…-windows-x64.exe`, then double-click it.
+- Linux: `HPMulti-Tool-v…-linux-x86_64`, then make it executable once with `chmod +x HPMulti-Tool-v…-linux-x86_64`
+  and start it. The same requirements as below apply (`dialout` group, `libxcb-cursor0`).
+
+The executable is a single file. It unpacks itself on every start, so starting takes a few
+seconds. `--simulate` and `--lang` work as with `start.sh`. To run from source instead:
+
 **Linux**
 
 ```bash
@@ -98,6 +110,12 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m unittest discover -s tests -v   # tests, no hardware needed
 .venv/bin/python -m hpmultitool --simulate
 ```
+
+**Executable:** `.venv/bin/pip install -r packaging/requirements-build.txt`, then
+`.venv/bin/python packaging/build.py` builds `dist/HPMulti-Tool` (on Windows
+`dist\HPMulti-Tool.exe`). PyInstaller only builds for the system it runs on. The workflow
+`.github/workflows/build.yml` builds both on GitHub (*Actions › Build executables › Run workflow*)
+and attaches them to every published release.
 
 | Module | Purpose |
 |---|---|
