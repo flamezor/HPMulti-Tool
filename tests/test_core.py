@@ -86,7 +86,7 @@ class FormatTests(unittest.TestCase):
     def test_scpi_strings(self):
         self.assertEqual(decode_scpi_string('" 5 NOV 1998"'), " 5 NOV 1998")
         self.assertEqual(encode_scpi_string("it's"), "'it''s'")
-        self.assertFalse(validate_id("T050"))
+        self.assertFalse(validate_id("DMM-3"))
         self.assertTrue(validate_id("Prüfmittel"))
         self.assertTrue(validate_id("x" * 41))
 
@@ -124,7 +124,7 @@ class SimulatedSessionTests(unittest.TestCase):
         write_txt(record, out / "c.txt")
         text = (out / "a.csv").read_text(encoding="utf-8-sig").splitlines()
         self.assertEqual(len(text), 1 + 8)
-        self.assertIn(";T034;", text[1] + text[2])
+        self.assertIn(";DMM-1;", text[1] + text[2])
         self.assertIn("Measurement report", (out / "c.txt").read_text(encoding="utf-8"))
 
     def test_stop_unlimited(self):
@@ -148,16 +148,16 @@ class DeviceIdTests(unittest.TestCase):
     def test_write_with_wrong_and_right_code(self):
         info = discover(simulate=True)[1]
         with self.assertRaises(Exception):
-            write_device_id(info, "T099", "WRONG1")
-        write_device_id(info, "T099", "HP034401", log=lambda _: None)
+            write_device_id(info, "DMM-9", "WRONG1")
+        write_device_id(info, "DMM-9", "HP034401", log=lambda _: None)
         meter = SimulatedHP34401A(info.port)
         meter.connect()
         try:
-            self.assertEqual(meter.calibration_message(), "T099")
+            self.assertEqual(meter.calibration_message(), "DMM-9")
             self.assertTrue(meter.calibration_secured())
         finally:
             meter.close()
-        write_device_id(info, "T049", "HP034401", log=lambda _: None)
+        write_device_id(info, "DMM-2", "HP034401", log=lambda _: None)
 
 
 if __name__ == "__main__":

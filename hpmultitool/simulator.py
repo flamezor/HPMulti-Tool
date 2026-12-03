@@ -234,7 +234,7 @@ class SimulatedHP34401A(HP34401A):
             self.connection.reset_input_buffer()
 
 
-SIMULATED = [("SIM-1", "T034"), ("SIM-2", "T049")]
+SIMULATED = [("SIM-1", "DMM-1"), ("SIM-2", "DMM-2")]
 
 
 def simulated_devices() -> list[DeviceInfo]:

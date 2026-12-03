@@ -5,7 +5,7 @@ Läuft unter Linux und Windows (Python 3.10+, Qt/PySide6). Oberfläche auf Deuts
 
 *English version: [README.md](README.md)*
 
-![Hauptfenster mit zwei Geräten](docs/screenshot-main.png)
+![Hauptfenster mit zwei Geräten](docs/screenshot-main.de.png)
 
 ## Funktionen
 
@@ -35,6 +35,10 @@ Läuft unter Linux und Windows (Python 3.10+, Qt/PySide6). Oberfläche auf Deuts
   (Piepton) oder im Live-Modus verfolgen; im Messablauf werden sie nicht protokolliert
 - Stopp bricht eine laufende Messung in Sekundenbruchteilen ab
 - Eingebaute Hilfe (F1)
+
+![Messreihe über die Adern eines Kabels, eigene Objektliste je Gerät](docs/screenshot-loop.de.png)
+
+![Live-Modus: virtuelles Frontpanel je Gerät](docs/screenshot-live.de.png)
 
 ## Start
 
@@ -82,6 +86,9 @@ Standard ist die Systemsprache).
 
 ## Bedienung
 
+Die vollständige Hilfe aus dem Programm (**? Hilfe**, F1) gibt es auch hier:
+[docs/HILFE.md](docs/HILFE.md) (Deutsch), [docs/HELP.md](docs/HELP.md) (Englisch).
+
 1. **Geräte** – beim Start und mit *Geräte suchen* (F5). Per Haken wählen, welche Geräte messen.
    ⚙ öffnet die erweiterten Einstellungen (Kennung, Selbsttest, Fehlerspeicher, …).
 2. **Geräteeinstellungen** – pro Gerät ein Reiter. Es werden nur Optionen angezeigt, die zur
@@ -106,6 +113,11 @@ Das Hilfefenster (F1) erklärt alle Funktionen ausführlich.
 
 Siehe [README.md](README.md#development). Texte im Code sind englisch; die deutsche
 Übersetzung steht in `hpmultitool/i18n_de.py`.
+
+**Hilfeseiten:** die Hilfe steht in `hpmultitool/gui/help_content.py`; nach einer Änderung
+`.venv/bin/python tools/export_help.py` ausführen, das aktualisiert `docs/HELP.md` und
+`docs/HILFE.md` (ein Test prüft, dass sie übereinstimmen). `tools/screenshots.py [--lang de]` erneuert die
+Screenshots in `docs/` mit dem Simulator.
 
 **Programmdatei bauen:** `.venv/bin/pip install -r packaging/requirements-build.txt`, dann
 `.venv/bin/python packaging/build.py` – ergibt `dist/HPMulti-Tool` (unter Windows

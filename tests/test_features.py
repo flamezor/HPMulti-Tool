@@ -59,26 +59,26 @@ class LocalisationTests(unittest.TestCase):
 class LoopAndExportTests(unittest.TestCase):
     def test_loop_steps_distribution(self):
         from hpmultitool.series import build_loop_steps
-        a, b = DeviceInfo("A", calibration_message="T034"), DeviceInfo("B", calibration_message="T049")
+        a, b = DeviceInfo("A", calibration_message="DMM-1"), DeviceInfo("B", calibration_message="DMM-2")
         # Each instrument works through its own list; the shorter one rests at the end.
         steps = build_loop_steps([(a, DeviceConfig()), (b, DeviceConfig())],
-                                 {"T034": ["red", "yellow", "black"], "T049": ["white", "green"]})
+                                 {"DMM-1": ["red", "yellow", "black"], "DMM-2": ["white", "green"]})
         self.assertEqual([[c.label for _, c in s] for s in steps],
                          [["red", "white"], ["yellow", "green"], ["black"]])
         self.assertIs(steps[2][0][0], a)
         # An instrument without objects is not measured; no objects at all: no steps.
-        steps = build_loop_steps([(a, DeviceConfig()), (b, DeviceConfig())], {"T049": ["x"]})
-        self.assertEqual([[i.label for i, _ in s] for s in steps], [["T049"]])
+        steps = build_loop_steps([(a, DeviceConfig()), (b, DeviceConfig())], {"DMM-2": ["x"]})
+        self.assertEqual([[i.label for i, _ in s] for s in steps], [["DMM-2"]])
         self.assertEqual(build_loop_steps([(a, DeviceConfig())], {}), [])
 
     def test_object_lists_from_stored_data(self):
         from hpmultitool.series import object_lists_from
         self.assertEqual(object_lists_from(["red", " yellow ", ""]), {"": ["red", "yellow"]})
-        self.assertEqual(object_lists_from({"T034": ["a"], "T049": "bad"}), {"T034": ["a"]})
+        self.assertEqual(object_lists_from({"DMM-1": ["a"], "DMM-2": "bad"}), {"DMM-1": ["a"]})
         self.assertEqual(object_lists_from(None), {})
 
     def test_export_with_steps_and_result(self):
-        info = DeviceInfo("SIM", identification="HP,34401A,0,1", calibration_message="T034")
+        info = DeviceInfo("SIM", identification="HP,34401A,0,1", calibration_message="DMM-1")
         records = []
         for step, (name, values) in enumerate([("red", [100.1, 100.3, 100.2, 100.4, 100.0]),
                                                ("yellow", [99.0, 99.2])], start=1):

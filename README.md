@@ -36,7 +36,9 @@ German.
 - Stop aborts a running reading within fractions of a second
 - Built-in help (F1)
 
-![Measurement series over the cores of a cable](docs/screenshot-loop.png)
+![Measurement series over the cores of a cable, one object list per instrument](docs/screenshot-loop.png)
+
+![Live mode: virtual front panel per instrument](docs/screenshot-live.png)
 
 ## Getting started
 
@@ -83,6 +85,9 @@ the window; default is the system language).
 
 ## Usage
 
+The complete help from the program (**? Help**, F1) is also available here:
+[docs/HELP.md](docs/HELP.md) (English), [docs/HILFE.md](docs/HILFE.md) (German).
+
 1. **Instruments** – found at start-up and with *Scan for instruments* (F5). Tick the instruments
    that should measure. ⚙ opens the advanced settings (ID, self-test, error queue, …).
 2. **Instrument settings** – one tab per instrument. Only options that apply to the selected
@@ -110,6 +115,11 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m unittest discover -s tests -v   # tests, no hardware needed
 .venv/bin/python -m hpmultitool --simulate
 ```
+
+**Help pages:** the help lives in `hpmultitool/gui/help_content.py`; after a change run
+`.venv/bin/python tools/export_help.py` to update `docs/HELP.md` and `docs/HILFE.md`
+(a test checks that they match). `tools/screenshots.py [--lang de]` renews the screenshots in
+`docs/` with the simulator.
 
 **Executable:** `.venv/bin/pip install -r packaging/requirements-build.txt`, then
 `.venv/bin/python packaging/build.py` builds `dist/HPMulti-Tool` (on Windows

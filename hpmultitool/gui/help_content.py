@@ -259,8 +259,8 @@ name to edit it. <i>Delete template</i> removes it; deleted standard templates c
 <li><i>Start measurement</i>: a banner shows which object to connect to which instrument. Connect
 it and press <b>Measure</b> (or Enter).</li>
 <li>With two instruments, each one has its own list: choose under <i>Edit the list of</i> which
-instrument's list is shown. In every step each instrument measures its next object (e.g. T034 →
-red, T049 → white). An instrument with a shorter list rests in the last steps; one without
+instrument's list is shown. In every step each instrument measures its next object (e.g. DMM-1 →
+red, DMM-2 → white). An instrument with a shorter list rests in the last steps; one without
 objects is not measured.</li>
 <li><i>Repeat last step</i> measures the previous object again (e.g. after a bad contact),
 <i>Skip</i> leaves an object out, <i>End series</i> finishes early.</li>
@@ -333,7 +333,7 @@ LIMIT, TIMEOUT (no answer).</p>"""),
 <h2>Instrument ID & advanced settings (⚙)</h2>
 <p>The 34401A does not report a serial number. The tool uses the <b>calibration message</b>
 (CAL:STRing, up to 40 characters, the display shows 12) as a unique ID, e.g. an asset number like
-T034.</p>
+INV-1234.</p>
 <p>Writing a new ID: a JSON backup of the old message is saved first, calibration security is
 disabled with the security code (factory default HP034401), the ID is written and read back, and
 calibration security is enabled again. Calibration constants and the calibration count are not
@@ -351,6 +351,13 @@ not a null-modem cable.</li>
 AC filter, averaging). Points are then skipped; the log shows a warning.</li>
 <li><b>Instrument stays in remote mode</b> after a crash: press <i>LOCAL</i> (Shift) on the
 instrument.</li>
+<li><b>Executable does not start (Linux)</b>: make it executable once with
+<code>chmod +x</code>; on X11 desktops Qt needs <code>libxcb-cursor0</code>
+(<code>sudo apt install libxcb-cursor0</code>).</li>
+<li><b>Windows warns about the executable</b> (SmartScreen “Windows protected your PC”): the file is
+not signed. <i>More info › Run anyway</i> starts it.</li>
+<li><b>Trying it without instruments</b>: start with <code>--simulate</code> – two simulated
+multimeters DMM-1 and DMM-2 answer like real ones.</li>
 </ul>"""),
     ],
     "de": [
@@ -623,8 +630,8 @@ Standardvorlagen holt <i>Standardvorlagen wiederherstellen</i> zurück.</li>
 <li><i>Messung starten</i>: ein Banner zeigt, welches Objekt an welches Gerät anzuschließen ist.
 Anschließen und <b>Messen</b> drücken (oder Enter).</li>
 <li>Mit zwei Geräten hat jedes seine eigene Liste: unter <i>Liste bearbeiten für</i> wählen,
-welche Liste angezeigt wird. In jedem Schritt misst jedes Gerät sein nächstes Objekt (z. B. T034 →
-rot, T049 → weiß). Ein Gerät mit kürzerer Liste pausiert in den letzten Schritten, eines ohne
+welche Liste angezeigt wird. In jedem Schritt misst jedes Gerät sein nächstes Objekt (z. B. DMM-1 →
+rot, DMM-2 → weiß). Ein Gerät mit kürzerer Liste pausiert in den letzten Schritten, eines ohne
 Objekte wird nicht gemessen.</li>
 <li><i>Letzten Schritt wiederholen</i> misst das vorige Objekt erneut (z. B. nach einem
 Wackelkontakt), <i>Überspringen</i> lässt ein Objekt aus, <i>Messreihe beenden</i> bricht vorzeitig
@@ -700,7 +707,7 @@ TIMEOUT (keine Antwort).</p>"""),
 <h2>Gerätekennung & erweiterte Einstellungen (⚙)</h2>
 <p>Der 34401A meldet keine Seriennummer. Das Tool nutzt die <b>Kalibriermeldung</b> (CAL:STRing,
 bis 40 Zeichen, das Display zeigt 12) als eindeutige Kennung, z. B. eine Inventarnummer wie
-T034.</p>
+INV-1234.</p>
 <p>Neue Kennung schreiben: zuerst wird eine JSON-Sicherung der alten Meldung angelegt, die
 Kalibriersicherung mit dem Sicherheitscode aufgehoben (Werkseinstellung HP034401), die Kennung
 geschrieben und zurückgelesen und die Kalibriersicherung wieder aktiviert. Kalibrierwerte und
@@ -720,6 +727,14 @@ NPLC, Autorange, langsamer AC-Filter, Mittelung). Dann werden Zeitpunkte übersp
 Protokoll zeigt eine Warnung.</li>
 <li><b>Gerät bleibt im Remote-Modus</b> nach einem Absturz: am Gerät <i>LOCAL</i> (Shift)
 drücken.</li>
+<li><b>Programmdatei startet nicht (Linux)</b>: einmalig mit <code>chmod +x</code> ausführbar
+machen; auf X11-Desktops braucht Qt <code>libxcb-cursor0</code>
+(<code>sudo apt install libxcb-cursor0</code>).</li>
+<li><b>Windows warnt vor der Programmdatei</b> (SmartScreen „Der Computer wurde durch Windows
+geschützt“): die Datei ist nicht signiert. <i>Weitere Informationen › Trotzdem ausführen</i>
+startet sie.</li>
+<li><b>Ohne Geräte ausprobieren</b>: mit <code>--simulate</code> starten – zwei simulierte
+Multimeter DMM-1 und DMM-2 antworten wie echte.</li>
 </ul>"""),
     ],
 }

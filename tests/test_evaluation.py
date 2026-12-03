@@ -106,7 +106,7 @@ class EvaluationTests(unittest.TestCase):
                                         UNCERTAINTY_COLUMNS, evaluation_lines, summary_columns,
                                         summary_rows)
         i18n.set_language("en")
-        info = DeviceInfo("SIM", calibration_message="T034")
+        info = DeviceInfo("SIM", calibration_message="DMM-1")
         readings = [Reading(0, i, datetime.now().astimezone(), i, v, f"{v:+.8E}", "OK")
                     for i, v in enumerate([5.0, 5.0001, 5.0002, 5.0001])]
         off = DeviceRecord(info, DeviceConfig(function="VOLT:DC", uncertainty=False), readings)

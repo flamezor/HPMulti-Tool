@@ -92,7 +92,7 @@ class AdvancedDialog(QDialog):
         self.new_id = QLineEdit()
         self.new_id.setMaxLength(MAX_LENGTH)
         self.new_id.setValidator(QRegularExpressionValidator(QRegularExpression(r"[ -~]*"), self))
-        self.new_id.setPlaceholderText(tr("e.g. T050"))
+        self.new_id.setPlaceholderText(tr("e.g. DMM-3"))
         self.id_counter = muted("")
         self.code = QLineEdit()
         self.code.setEchoMode(QLineEdit.Password)

@@ -67,21 +67,21 @@ class ProfileTests(unittest.TestCase):
         cfg_b = DeviceConfig(function="VOLT:AC")
         path = save_profile("Sensor cable / 6", {"mode": "loop", "duration": 0,
                                                  "objects": ["red", "yellow"]},
-                            [{"id": "T034", "use": True, "config": cfg_a.to_dict()},
-                             {"id": "T049", "use": False, "config": cfg_b.to_dict()}])
+                            [{"id": "DMM-1", "use": True, "config": cfg_a.to_dict()},
+                             {"id": "DMM-2", "use": False, "config": cfg_b.to_dict()}])
         self.assertIn("Sensor cable / 6", [name for name, _ in list_profiles()])
         profile = load_profile(path)
         self.assertEqual(profile["plan"]["objects"], ["red", "yellow"])
         self.assertEqual(profile["devices"][0]["config"].samples, 4)
         # same ID first, then by order
-        mapping = assign_configs(profile["devices"], ["T999", "T034"])
-        self.assertEqual(mapping["T034"]["id"], "T034")
-        self.assertEqual(mapping["T999"]["id"], "T049")
+        mapping = assign_configs(profile["devices"], ["DMM-99", "DMM-1"])
+        self.assertEqual(mapping["DMM-1"]["id"], "DMM-1")
+        self.assertEqual(mapping["DMM-99"]["id"], "DMM-2")
         delete_profile(path)
         self.assertNotIn("Sensor cable / 6", [name for name, _ in list_profiles()])
 
     def test_summary_has_final_value(self):
-        info = DeviceInfo("SIM", calibration_message="T034")
+        info = DeviceInfo("SIM", calibration_message="DMM-1")
         rec = DeviceRecord(info, DeviceConfig(function="FRES", label="red"), readings=[],
                            stability_used=True, stable_value=108.6446, stable_after=4.25)
         row = dict(zip(SUMMARY_HEADERS, summary_rows(MeasurementRecord([rec], 1, 60))[0]))

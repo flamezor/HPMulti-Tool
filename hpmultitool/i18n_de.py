@@ -342,7 +342,7 @@ DE = {
     "Read from instrument": "Vom Gerät lesen",
     "Change instrument ID": "Gerätekennung ändern",
     "The ID is stored in the instrument as its calibration message (CAL:STRing) and identifies the multimeter uniquely, independent of the COM port.": "Die Kennung wird als Kalibriermeldung (CAL:STRing) im Gerät gespeichert und identifiziert das Multimeter eindeutig, unabhängig vom COM-Port.",
-    "e.g. T050": "z. B. T050",
+    "e.g. DMM-3": "z. B. DMM-3",
     "empty = factory default {code}": "leer = Werkseinstellung {code}",
     "I have checked that this is the right instrument": "Ich habe geprüft, dass dies das richtige Gerät ist",
     "Write ID": "Kennung schreiben",

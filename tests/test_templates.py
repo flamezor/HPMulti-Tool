@@ -137,32 +137,32 @@ class PlanCardTemplateTests(unittest.TestCase):
         card = self.card()
         card.set_devices([])
         card.set_objects(["1", "2"])                       # default list
-        card.set_devices(["T034", "T049"])
+        card.set_devices(["DMM-1", "DMM-2"])
         self.assertFalse(card.list_for_row.isHidden())
-        self.assertEqual(card.list_for.currentData(), "T034")
+        self.assertEqual(card.list_for.currentData(), "DMM-1")
         card.set_objects(["red", "yellow", "black"])
-        card.list_for.select_data("T049")
+        card.list_for.select_data("DMM-2")
         self.assertEqual(card.objects(), ["1", "2"])       # still the default list
         card.template.select_data("4 cores (DIN 47100)")
         self.assertEqual(card.object_lists(),
-                         {"T034": ["red", "yellow", "black"],
-                          "T049": ["white", "brown", "green", "yellow"]})
+                         {"DMM-1": ["red", "yellow", "black"],
+                          "DMM-2": ["white", "brown", "green", "yellow"]})
         card.mode.select_data("loop")
         card.update_info([])
-        self.assertIn("T034: 3, T049: 4 → 4 steps", card.info.text())
+        self.assertIn("DMM-1: 3, DMM-2: 4 → 4 steps", card.info.text())
 
         # Stored and restored, also in a test profile.
         card.store(card._settings)
         again = self.card()
-        again.set_devices(["T034", "T049"])
+        again.set_devices(["DMM-1", "DMM-2"])
         self.assertEqual(again.object_lists(), card.object_lists())
         profile = card.profile_data()
         again.apply_profile({"objects": ["a", "b"]})       # old profile: one shared list
-        self.assertEqual(again.object_lists(), {"T034": ["a", "b"], "T049": ["a", "b"]})
+        self.assertEqual(again.object_lists(), {"DMM-1": ["a", "b"], "DMM-2": ["a", "b"]})
         again.apply_profile(profile)
         self.assertEqual(again.object_lists(), card.object_lists())
 
-        card.set_devices(["T034"])                         # one instrument: no choice shown
+        card.set_devices(["DMM-1"])                         # one instrument: no choice shown
         self.assertTrue(card.list_for_row.isHidden())
         self.assertEqual(card.objects(), ["red", "yellow", "black"])
 
