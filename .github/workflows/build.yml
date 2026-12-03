@@ -69,11 +69,12 @@ jobs:
           Start-Sleep -Seconds 25
           $p.Refresh()
           if ($p.HasExited) { throw "executable exited with code $($p.ExitCode)" }
-          $title = $p.MainWindowTitle
-          Stop-Process -Id $p.Id -Force
-          Write-Host "window title: $title"
+          # the one-file bootloader starts a child process that owns the window
+          $titles = Get-Process -Name HPMulti-Tool | ForEach-Object { $_.MainWindowTitle } | Where-Object { $_ }
+          Get-Process -Name HPMulti-Tool | Stop-Process -Force
+          Write-Host "window titles: $titles"
           # a PyInstaller error dialog would keep the process alive with a different title
-          if ($title -notlike 'HPMulti-Tool*') { throw "main window did not open" }
+          if (-not ($titles | Where-Object { $_ -like 'HPMulti-Tool*' })) { throw "main window did not open" }
 
       - name: Rename
         id: name
