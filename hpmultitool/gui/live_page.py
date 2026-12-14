@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import dataclasses
 import queue
-import re
 import time
 from collections import deque
 from datetime import datetime
@@ -23,7 +22,6 @@ from ..functions import (AC_RESOLUTIONS, AUTO, FUNCTION_GROUPS, FUNCTIONS, GATE_
 from ..i18n import N_, localize_number, tr
 from ..instrument import DeviceInfo
 from ..live import LiveSession
-from ..paths import autosave_dir
 from .plotting import ClockAxis, apply_plot_theme, style_plot
 from .widgets import DataCombo, hint, muted
 
@@ -649,12 +647,14 @@ class LivePage(QWidget):
     def toggle_record(self):
         if self.recording:
             self.record.finished_at = datetime.now().astimezone()
+            csv_path = None
             if self.writer is not None:
                 self.writer.close()
-                self.main.log_message(tr("Autosave: {path}", path=self.writer.path))
+                csv_path = self.writer.path
                 self.writer = None
             count = sum(len(rec.readings) for rec in self.record.devices)
             self.main.log_message(tr("Recording stopped – {n} readings.", n=count))
+            self.main.save_report(self.record, csv_path)
             self.record_button.setText(tr("●  Record"))
             self.record_label.setText(tr("Recorded: {n} readings – export under Measurement "
                                          "› Export", n=count))
@@ -664,20 +664,13 @@ class LivePage(QWidget):
             return
         self.record = MeasurementRecord([], float(self.rate.currentData() or 0), None,
                                         started_at=datetime.now().astimezone(),
-                                        note=tr("Live recording"),
-                                        profile=self.main.current_profile)
+                                        profile=self.main.current_profile, live=True,
+                                        **self.main.report_card.values())
         self.record_t0 = time.monotonic() - self.session.t0
         self.record_slots = [None] * len(self.panels)
         self.record.devices = [DeviceRecord(p.info, p.active) for p in self.panels]
-        names = "_".join(re.sub(r"[^A-Za-z0-9_-]", "", p.info.label) or "dev"
-                         for p in self.panels)
-        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        try:
-            self.writer = LiveCsvWriter(autosave_dir() / f"{stamp}_live_{names}.csv", self.record,
-                                        self.main.csv_format)
-        except OSError as error:
-            self.writer = None
-            self.main.log_message(tr("Autosave not possible: {error}", error=error), "warn")
+        self.writer = self.main.open_csv_writer(self.record, [p.info.label for p in self.panels],
+                                                live=True)
         self.record.devices = []
         for slot, panel in enumerate(self.panels):
             self._new_segment(slot, panel.active)

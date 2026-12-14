@@ -15,7 +15,7 @@ The same help as in the program (**? Help** or **F1**). [Deutsche Version](HILFE
 - [Measurement & series (loop)](#measurement--measurement-series-loop)
 - [Live mode](#live-mode)
 - [Test profiles](#test-profiles)
-- [Export & files](#export--files)
+- [Report & files](#report--files)
 - [Instrument ID & advanced](#instrument-id--advanced-settings-)
 - [Troubleshooting](#troubleshooting)
 
@@ -28,10 +28,13 @@ multimeters connected over RS-232.</p>
 should measure.</li>
 <li><b>Instrument settings</b> (middle): one tab per instrument – function, range, digits, math,
 evaluation, trigger.</li>
+<li><b>Report</b> (left): name of the measurement, test object, goal, note, ambient temperature,
+name / department and the storage folder.</li>
 <li><b>Measurement</b> (left): duration, interval, continuous measurement or measurement series
 (loop). Then <i>Start measurement</i>.</li>
 <li><b>Live readings</b> (right): large display, chart, table, summary, log.</li>
-<li><b>Export</b>: save as CSV or TXT. Every run is also autosaved.</li>
+<li>After the measurement, the readings (CSV) and the report (TXT) are saved automatically in the
+storage folder. <b>Export</b> saves copies, the detailed report and the chart.</li>
 </ol>
 <p>Shortcuts: <b>F1</b> help, <b>F5</b> scan for instruments, <b>Enter</b> measure the next step of
 a series.</p>
@@ -118,7 +121,7 @@ Only the combinations the instrument supports are offered.</p>
 <li><b>Null</b>: subtracts an offset – the first reading or a fixed value (e.g. lead
 resistance).</li>
 <li><b>Min / max / average</b>: the instrument keeps statistics; they are read at the end and
-written to the TXT report.</li>
+written to the detailed report (TXT).</li>
 <li><b>dB / dBm</b>: voltage relative to a reference / as power into a reference resistance.</li>
 <li><b>Limit test</b>: the instrument flags readings outside the limits (display HI/LO, beeper);
 the tool marks them as BELOW/ABOVE LIMIT.</li>
@@ -240,7 +243,8 @@ is not known to the tool and is not included.</p>
 <ul>
 <li><b>Readout tile</b>: x̄ ± u while measuring, plus s, h, min, max and n.</li>
 <li><b>Overview</b> tab: one line per instrument and object with all intermediate values.</li>
-<li><b>TXT report</b>: the complete calculation for every instrument, including the notes.</li>
+<li><b>Report</b>: the result x̄ ± u per object; the <b>detailed report (TXT)</b> under Export
+shows the complete calculation for every instrument, including the notes.</li>
 </ul>
 
 <h3>Without measurement uncertainty</h3>
@@ -289,7 +293,9 @@ objects is not measured.</li>
 <li>Alternatively <i>Automatically after a pause</i>: the next step starts after the pause.</li>
 </ol>
 <p>The <b>Overview</b> tab lists one line per object with n, x̄, s, s(x̄), t, h, u and the result
-x̄ ± u. The TXT report starts with the same table.</p>
+x̄ ± u. The report lists the results in the same order.</p>
+<p>What is measured and why (name, test object, goal, note, ambient temperature) is entered in
+the card <b>Report</b> before the start – see <i>Report & files</i>.</p>
 <h3>Measure until stable</h3>
 <p>Instead of a fixed duration, each instrument measures until its readings have settled: the
 spread (max − min) of the last N readings must be within a limit, either in % of the reading or
@@ -314,9 +320,10 @@ the chart of that instrument (a running recording keeps all readings).</li>
 <li><b>Pause</b> stops reading one instrument without disconnecting it.</li>
 <li><b>Read rate</b>: how often a reading is taken; <i>As fast as possible</i> depends on the
 resolution.</li>
-<li><b>Record</b> logs the readings at any time (autosave included). After <i>Stop recording</i>
-the data is available under Measurement › Export (CSV/TXT) and as PNG. A change of settings
-during the recording starts a new section in the report.</li>
+<li><b>Record</b> logs the readings at any time. After <i>Stop recording</i> the CSV and the
+report are in the storage folder (card <i>Report</i>, texts as entered there); copies, the
+detailed report and the PNG are available under Measurement › Export. A change of settings during
+the recording starts a new section in the report.</li>
 <li>Changes made in live mode are taken over into the instrument settings, so a following
 measurement uses them.</li>
 <li><i>Stop live</i> (or switching back to Measurement) returns the instruments to their front
@@ -326,31 +333,54 @@ panel.</li>
 ## Test profiles
 
 <p>A test profile stores a complete setup under a name: mode, duration, interval, object list,
-“until stable” settings, CSV format and the settings of every instrument (function, range,
-digits, math, evaluation, trigger).</p>
+“until stable” settings, CSV format, the goal of the report and the settings of every instrument
+(function, range, digits, math, evaluation, trigger).</p>
 <ul>
 <li><b>Save …</b> stores the current setup (an existing name is overwritten after
 confirmation).</li>
 <li><b>Load</b> applies the selected profile. Instrument settings go to the instrument with the
 same ID; if it is not connected, the settings are given to the remaining instruments in
 order.</li>
-<li>The active profile name is written to the TXT report.</li>
+<li>The active profile name is written to the report.</li>
 <li>Profiles are JSON files in the profile folder (📁) and can be copied to other computers.</li>
 </ul>
 
-## Export & files
+## Report & files
 
+<p>The card <b>Report</b> says what is measured, how and why. Enter it before the start; it is
+locked while measuring.</p>
+<ul>
+<li><b>Name of the measurement</b> – heading of the report and part of the file names.</li>
+<li><b>Test object</b>, <b>goal</b> (which question should be answered?), <b>note</b> (why is it
+measured?).</li>
+<li><b>Ambient temperature</b> (optional): typed in by hand and only documented – in the report
+and as the last CSV column; nothing is calculated with it. Note: the instrument's accuracy
+specifications apply at 18–28 °C.</li>
+<li><b>Name / department</b> and the <b>storage folder</b> are kept for the next start, the goal
+is part of a test profile. Name, test object, note and temperature start empty, so an old value
+cannot slip into a new report.</li>
+</ul>
+<h3>Saved automatically</h3>
+<p>During the measurement the readings are written continuously to a CSV file in the storage
+folder, so nothing is lost if the program or the PC crashes. At the end (also after <i>Stop</i>,
+<i>End series</i> or a live recording) the report is saved next to it with the same name, e.g.
+<code>20261214_133417_Cable-reel-196R226.csv</code> and <code>.txt</code>. Without a chosen folder,
+both go to the autosave folder of the program. If the chosen folder is not available (e.g. a
+network drive), the autosave folder is used instead and the log says so.</p>
+<p>The <b>report</b> fits on one page: heading with name and date, name / department, goal, note,
+setup (test object, ambient temperature, instruments), settings (procedure; function, range and
+resolution per instrument) and the results x̄ ± u per object with the confidence level, plus the
+name of the CSV file with the single readings.</p>
+<h3>Export</h3>
 <ul>
 <li><b>CSV</b>: one line per reading – date, time, step, point, ID, label, port, function, range,
 resolution, reading (rounded to the digits), unit, optionally calculated value, status and raw
-value. Format: German (semicolon, decimal comma – opens directly in German Excel)
-or international.</li>
-<li><b>TXT</b>: readable report with all settings, the measurement result x̄ ± u with all
-intermediate values, summary and all readings.</li>
+value. If an ambient temperature was entered, it follows as the last column. Format: German
+(semicolon, decimal comma – opens directly in German Excel) or international.</li>
+<li><b>Detailed report (TXT)</b>: all settings of every instrument, the measurement result
+x̄ ± u with all intermediate values, summary and all readings.</li>
 <li><b>Chart as PNG</b>: saves the current chart (all instruments, time of day on the x axis) as
 an image in double screen resolution.</li>
-<li><b>Autosave</b>: every measurement is written continuously to a CSV file in the autosave
-folder, so no data is lost if the program or the PC crashes.</li>
 </ul>
 <p>Status values: OK, OVERLOAD (input outside the range, e.g. an open conductor), BELOW/ABOVE
 LIMIT, TIMEOUT (no answer).</p>

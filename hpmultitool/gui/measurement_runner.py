@@ -32,6 +32,7 @@ class MeasurementRunner(QObject):
     running_changed = Signal(bool)
     message = Signal(str, str)           # text, level (info / warn / error)
     value_received = Signal(object, float)  # DeviceInfo, reading value
+    finished = Signal(object, object)    # MeasurementRecord, path of the CSV (or None)
 
     def __init__(self, plan_card: PlanCard, results: ResultsView, color_of, parent=None):
         super().__init__(parent)
@@ -252,12 +253,14 @@ class MeasurementRunner(QObject):
         self.results.banner.setVisible(False)
         self.countdown_timer.stop()
         self.record.finished_at = datetime.now().astimezone()
+        csv_path = None
         if self.writer is not None:
             self.writer.close()
-            self._log(tr("Autosave: {path}", path=self.writer.path))
+            csv_path = self.writer.path
             self.writer = None
         count = sum(len(rec.readings) for rec in self.record.devices)
-        self._log(tr("Measurement finished – {n} readings. Export as .csv or .txt now.", n=count))
+        self._log(tr("Measurement finished – {n} readings.", n=count))
+        self.finished.emit(self.record, csv_path)
         self.running_changed.emit(False)
         if self.record.loop or len(self.record.devices) > 1:
             self.results.show_overview()

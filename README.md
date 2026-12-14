@@ -27,8 +27,12 @@ German.
 - Live display, chart (time of day on the x axis, export as PNG), table, summary
 - **Live mode**: virtual front panel per instrument – function, range and resolution keys, null,
   autozero, live min/max/average, rolling chart; record at any time
-- Export as `.csv` (German or international format) and as a `.txt` report;
-  every measurement is also autosaved continuously
+- **Report**: one page per measurement saying what was measured, how and why – name, test
+  object, goal, note, ambient temperature, instruments, settings and the results x̄ ± u
+  ([example](docs/report-example.txt))
+- **Storage folder chosen beforehand**: readings (`.csv`, German or international format) and
+  report (`.txt`) are saved there automatically, the CSV continuously during the measurement;
+  copies, a detailed report and the chart can be exported in addition
 - Instruments are identified by an ID stored in the instrument – independent of the COM port;
   the ID can be changed in the advanced settings (with automatic backup)
 - Continuity and diode test: switch the instrument to the mode and hand it back to the front
@@ -95,7 +99,9 @@ The complete help from the program (**? Help**, F1) is also available here:
 3. **Measurement** – *Continuous measurement* (duration or unlimited, interval) or
    *Measurement series (loop)* with an object list per instrument (one per line; own lists can
    be saved as templates), then *Start measurement*.
-4. **Export** – after the measurement as `.csv` or `.txt`.
+4. **Report** – before the start: name of the measurement, test object, goal, note, ambient
+   temperature, name / department and the storage folder. CSV and report are saved there
+   automatically; *Export* saves copies, the detailed report and the chart.
 
 The help window (F1) explains every function in detail.
 
@@ -103,7 +109,7 @@ The help window (F1) explains every function in detail.
 
 | What | Linux | Windows |
 |---|---|---|
-| Autosave | `~/.local/share/HPMulti-Tool/measurements` | `%APPDATA%\HPMulti-Tool\measurements` |
+| CSV and report | storage folder (card *Report*); default `~/.local/share/HPMulti-Tool/measurements` | storage folder; default `%APPDATA%\HPMulti-Tool\measurements` |
 | ID backups | `~/.local/share/HPMulti-Tool/calibration_backups` | `%APPDATA%\HPMulti-Tool\calibration_backups` |
 | Test profiles | `~/.local/share/HPMulti-Tool/profiles` | `%APPDATA%\HPMulti-Tool\profiles` |
 | Settings | `~/.config/HPMulti-Tool/HPMulti-Tool.conf` | Registry `HKCU\Software\HPMulti-Tool` |
@@ -118,8 +124,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 **Help pages:** the help lives in `hpmultitool/gui/help_content.py`; after a change run
 `.venv/bin/python tools/export_help.py` to update `docs/HELP.md` and `docs/HILFE.md`
-(a test checks that they match). `tools/screenshots.py [--lang de]` renews the screenshots in
-`docs/` with the simulator.
+(a test checks that they match). `tools/screenshots.py [--lang de]` renews the screenshots and
+the example report in `docs/` with the simulator.
 
 **Executable:** `.venv/bin/pip install -r packaging/requirements-build.txt`, then
 `.venv/bin/python packaging/build.py` builds `dist/HPMulti-Tool` (on Windows
@@ -136,14 +142,14 @@ and attaches them to every published release.
 | `hpmultitool/acquisition.py` | measurement run, one thread per instrument, common time grid |
 | `hpmultitool/live.py` | live mode: permanent connection, settings changed on the fly |
 | `hpmultitool/series.py` | measurement series (loop): object list per instrument, templates |
-| `hpmultitool/export.py` | CSV/TXT export, autosave |
+| `hpmultitool/export.py` | CSV export, report and detailed report, autosave |
 | `hpmultitool/profiles.py` | test profiles (JSON) |
 | `hpmultitool/device_id.py` | back up and write the instrument ID |
 | `hpmultitool/simulator.py` | simulated instrument for tests and `--simulate` |
 | `hpmultitool/i18n.py`, `i18n_de.py` | translation (English source texts, German catalogue) |
 | `hpmultitool/gui/main_window.py` | main window: assembles the parts, instruments, profiles, export |
 | `hpmultitool/gui/measurement_runner.py` | runs a measurement or series and feeds the views |
-| `hpmultitool/gui/plan_card.py`, `sidebar_cards.py` | sidebar: measurement plan, instruments, test profile, export |
+| `hpmultitool/gui/plan_card.py`, `report_card.py`, `sidebar_cards.py` | sidebar: measurement plan, report, instruments, test profile, export |
 | `hpmultitool/gui/results_view.py`, `readings.py`, `loop_banner.py` | readout tiles, chart, table, overview, log, series banner |
 | `hpmultitool/gui/live_page.py` | live mode page (virtual front panel) |
 | `hpmultitool/gui/device_panel.py`, `advanced_dialog.py` | instrument settings, ID and diagnostics |

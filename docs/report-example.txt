@@ -1,0 +1,34 @@
+REPORT  Cable reel 196R226 – core symmetry                      14.12.2026
+==========================================================================
+Name / department:     J. Doe / Test lab
+Date:                  14.12.2026, 14:57 – 14:57
+
+GOAL
+  Are the core resistances symmetric enough for 3-wire Pt100?
+
+NOTES
+  Incoming inspection, new reel from the supplier.
+
+SETUP
+  Test object:         Cable reel 196R226
+  Ambient temperature: 21.5 °C
+  Instruments:         DMM-1  HP 34401A (firmware 10-5-2)
+                       DMM-2  HP 34401A (firmware 10-5-2)
+
+SETTINGS
+  Procedure:  Measurement series with 2 steps, 2 s per step, interval 0.5 s
+  DMM-1:      Resistance 4-wire (Ω4W), Range Auto, 6½ digits · fast (10 NPLC)
+  DMM-2:      Resistance 4-wire (Ω4W), Range Auto, 6½ digits · fast (10 NPLC)
+
+RESULTS  (x̄ ± u, confidence level 68.3 % (1 σ))
+  Object  Instrument  n  Result
+  red     DMM-1       5  (108.645 ± 0.021) Ω
+  yellow  DMM-2       5  (108.645 ± 0.021) Ω
+  black   DMM-1       5  (108.645 ± 0.021) Ω
+  white   DMM-2       5  (108.645 ± 0.021) Ω
+
+  u = t·s(x̄) + h
+  h = instrument error from the data sheet, 1 year after calibration (23 °C ± 5 °C)
+  Single readings: 20261214_145715_Cable-reel-196R226-core-symmetry.csv
+==========================================================================
+HPMulti-Tool 0.1.3

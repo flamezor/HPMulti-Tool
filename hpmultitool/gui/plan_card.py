@@ -5,8 +5,7 @@ from __future__ import annotations
 import json
 
 from PySide6.QtCore import QSettings, Signal
-from PySide6.QtWidgets import (QCheckBox, QDoubleSpinBox, QHBoxLayout, QInputDialog, QLineEdit,
-                               QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QSpinBox,
+from PySide6.QtWidgets import (QCheckBox, QDoubleSpinBox, QHBoxLayout, QInputDialog, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QSpinBox,
                                QVBoxLayout, QWidget)
 
 from ..acquisition import Plan, Stability
@@ -53,9 +52,6 @@ class PlanCard(Card):
         self.body.addWidget(self._build_stability_editor(settings))
         self.info = muted("")
         self.body.addWidget(self.info)
-        self.note = QLineEdit()
-        self.note.setPlaceholderText(tr("Note for the report (optional)"))
-        self.body.addWidget(self.note)
         buttons = QHBoxLayout()
         self.start_button = QPushButton(tr("▶  Start measurement"))
         self.start_button.setObjectName("Primary")
@@ -379,7 +375,7 @@ class PlanCard(Card):
     def set_running(self, running: bool):
         self.start_button.setEnabled(not running)
         self.stop_button.setEnabled(running)
-        for widget in (self.duration, self.interval, self.note, self.mode, self.loop_editor,
+        for widget in (self.duration, self.interval, self.mode, self.loop_editor,
                        self.stability_editor):
             widget.setEnabled(not running)
 

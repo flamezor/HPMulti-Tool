@@ -3,7 +3,7 @@
 The window assembles the parts and connects them:
 
 - ``HeaderBar``           title, page switch, language, help, theme
-- sidebar cards           instruments, test profile, measurement plan, export
+- sidebar cards           instruments, test profile, report, measurement plan, export
 - settings tabs           one ``DeviceSettingsPanel`` per instrument
 - ``ResultsView``         banner, readout tiles, chart, table, overview, log
 - ``MeasurementRunner``   runs a measurement or series
@@ -27,7 +27,8 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QMainWindow, QMessageB
 
 from .. import APP_NAME
 from ..acquisition import set_mode_only
-from ..export import DeviceRecord, LiveCsvWriter, MeasurementRecord, write_csv, write_txt
+from ..export import (DeviceRecord, LiveCsvWriter, MeasurementRecord, file_part, write_csv,
+                      write_report, write_txt)
 from ..functions import DeviceConfig, is_loggable, not_loggable_text, validate
 from ..i18n import language, tr
 from ..instrument import DeviceInfo, discover
@@ -44,6 +45,7 @@ from .live_page import LivePage
 from .measurement_runner import MeasurementRunner
 from .plan_card import PlanCard
 from .plotting import render_png
+from .report_card import ReportCard
 from .results_view import ResultsView
 from .sidebar_cards import DevicesCard, ExportCard, ProfileCard
 from .style import DEVICE_COLORS, THEMES, checkmark_file, stylesheet
@@ -115,6 +117,7 @@ class MainWindow(QMainWindow):
         self.runner.message.connect(self.log_message)
         self.runner.running_changed.connect(self._set_running)
         self.runner.value_received.connect(self._show_last_value)
+        self.runner.finished.connect(self.save_report)
         self.plan_card.stop_requested.connect(self.runner.stop)
 
         self.pages = QStackedWidget()
@@ -141,6 +144,8 @@ class MainWindow(QMainWindow):
         self.profile_card.load_requested.connect(self.apply_profile)
         self.profile_card.message.connect(self.log_message)
 
+        self.report_card = ReportCard(self.settings)
+
         self.plan_card = PlanCard(self.settings)
         self.plan_card.changed.connect(self._update_plan_info)
         self.plan_card.mode_changed.connect(self._loop_mode_changed)
@@ -158,7 +163,8 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(inner)
         layout.setContentsMargins(0, 0, 8, 0)
         layout.setSpacing(12)
-        for card in (self.devices_card, self.profile_card, self.plan_card, self.export_card):
+        for card in (self.devices_card, self.profile_card, self.report_card, self.plan_card,
+                     self.export_card):
             layout.addWidget(card)
         layout.addStretch(1)
         self.sidebar_scroll = scroll
@@ -445,6 +451,7 @@ class MainWindow(QMainWindow):
     def _store_settings(self):
         self.store_configs()
         self.plan_card.store(self.settings)
+        self.report_card.store(self.settings)
         self.settings.setValue("export/csv_format", self.csv_format)
 
     # ================================================================ plan
@@ -465,6 +472,7 @@ class MainWindow(QMainWindow):
 
     def _set_running(self, running: bool):
         self.plan_card.set_running(running)
+        self.report_card.set_running(running)
         self.devices_card.set_running(running)
         self.profile_card.set_running(running)
         for panel in self.panels.values():
@@ -513,26 +521,64 @@ class MainWindow(QMainWindow):
             steps = [selected]
         self._store_settings()
 
-        record = MeasurementRecord([], plan.interval, plan.duration,
-                                   note=self.plan_card.note.text().strip(), loop=loop,
-                                   profile=self.current_profile, stability=plan.stability)
-        writer = self._open_autosave(record, steps[0], selected)
+        record = MeasurementRecord([], plan.interval, plan.duration, loop=loop,
+                                   profile=self.current_profile, stability=plan.stability,
+                                   **self.report_card.values())
+        record.devices = [DeviceRecord(i, c) for i, c in steps[0]]  # for the CSV columns
+        writer = self.open_csv_writer(record, [info.label for info, _ in selected])
+        record.devices = []
         loop_state = (LoopState(steps, self.plan_card.advance.currentData(),
                                 self.plan_card.pause.value()) if loop else None)
         self.runner.start(steps, plan, record, writer, loop_state)
 
-    def _open_autosave(self, record: MeasurementRecord, first_step, selected):
-        """Create the continuously written autosave CSV; None if that is not possible."""
-        record.devices = [DeviceRecord(i, c) for i, c in first_step]  # for the CSV columns
-        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        names = "_".join(safe_name(i.label) or "dev" for i, _ in selected)
+    def file_stem(self, record: MeasurementRecord, ids: list[str], live: bool = False) -> str:
+        """File name without extension: time stamp and measurement name (else the IDs)."""
+        stamp = (record.started_at or datetime.now()).strftime("%Y%m%d_%H%M%S")
+        name = file_part(record.title) or "-".join(
+            dict.fromkeys(safe_name(i) or "dev" for i in ids))
+        return f"{stamp}_live_{name}" if live else f"{stamp}_{name}"
+
+    def open_csv_writer(self, record: MeasurementRecord, ids: list[str],
+                        live: bool = False) -> LiveCsvWriter | None:
+        """Create the continuously written CSV in the storage folder.
+
+        If the folder cannot be used (e.g. a network drive is gone), the autosave folder of
+        the program is used instead, so no readings are lost. None if both fail.
+        """
+        stem = self.file_stem(record, ids, live)
+        folder = self.report_card.folder()
         try:
-            return LiveCsvWriter(autosave_dir() / f"{stamp}_{names}.csv", record, self.csv_format)
+            folder.mkdir(parents=True, exist_ok=True)
+            return LiveCsvWriter(folder / f"{stem}.csv", record, self.csv_format)
+        except OSError as error:
+            if folder == autosave_dir():
+                self.log_message(tr("Autosave not possible: {error}", error=error), "warn")
+                return None
+            self.log_message(tr("Storage folder not available ({error}) – saving to the "
+                                "autosave folder instead.", error=error), "warn")
+        try:
+            return LiveCsvWriter(autosave_dir() / f"{stem}.csv", record, self.csv_format)
         except OSError as error:
             self.log_message(tr("Autosave not possible: {error}", error=error), "warn")
             return None
-        finally:
-            record.devices = []
+
+    def save_report(self, record: MeasurementRecord, csv_path: Path | None):
+        """Write the report next to the CSV when a measurement or recording has ended."""
+        if csv_path is not None:
+            path = Path(csv_path).with_suffix(".txt")
+        else:
+            ids = [rec.info.label for rec in record.devices]
+            path = autosave_dir() / f"{self.file_stem(record, ids, record.live)}.txt"
+        try:
+            write_report(record, path, Path(csv_path).name if csv_path is not None else "")
+        except OSError as error:
+            self.log_message(tr("Report could not be saved: {error}", error=error), "error")
+            return
+        if csv_path is not None:
+            self.log_message(tr("Saved: {csv} and {report} in {folder}",
+                                csv=Path(csv_path).name, report=path.name, folder=path.parent))
+        else:
+            self.log_message(tr("Report saved: {path}", path=path))
 
     # ================================================================ test profiles
     def save_profile(self):
@@ -544,6 +590,7 @@ class MainWindow(QMainWindow):
             return
         plan = self.plan_card.profile_data()
         plan["csv_format"] = self.csv_format
+        plan["goal"] = self.report_card.goal.text().strip()
         devices = [{"id": row.info.label, "use": row.use.isChecked(),
                     "config": self.panels[row.info.port].config().to_dict()} for row in self.rows]
         try:
@@ -560,6 +607,8 @@ class MainWindow(QMainWindow):
         self.plan_card.apply_profile(plan)
         if plan.get("csv_format"):
             self.export_card.select_format(plan["csv_format"])
+        if "goal" in plan:
+            self.report_card.goal.setText(str(plan["goal"] or ""))
 
         mapping = assign_configs(profile["devices"], [row.info.label for row in self.rows])
         for row in self.rows:
@@ -616,12 +665,11 @@ class MainWindow(QMainWindow):
         record = self.runner.record
         if record is None:
             return
-        stamp = (record.started_at or datetime.now()).strftime("%Y%m%d_%H%M%S")
-        names = "-".join(dict.fromkeys(safe_name(rec.info.label) or "dev"
-                                       for rec in record.devices))
+        stem = self.file_stem(record, [rec.info.label for rec in record.devices], record.live)
+        if kind == "txt":
+            stem += "_" + file_part(tr("details"))
         file_filter = tr("CSV file (*.csv)") if kind == "csv" else tr("Text file (*.txt)")
-        path = self._save_path(tr("Export readings"), f"HPMulti_{stamp}_{names}.{kind}",
-                               file_filter, f".{kind}")
+        path = self._save_path(tr("Export readings"), f"{stem}.{kind}", file_filter, f".{kind}")
         if path is None:
             return
         try:

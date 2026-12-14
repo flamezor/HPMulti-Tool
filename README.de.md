@@ -27,8 +27,13 @@ Läuft unter Linux und Windows (Python 3.10+, Qt/PySide6). Oberfläche auf Deuts
 - Live-Anzeige, Diagramm (Uhrzeit auf der x-Achse, Export als PNG), Tabelle, Übersicht
 - **Live-Modus**: virtuelles Frontpanel pro Gerät – Tasten für Funktion, Bereich und Auflösung,
   Null, Autozero, laufende Min/Max/Ø-Anzeige, rollendes Diagramm; jederzeit aufnehmen
-- Export als `.csv` (deutsches oder internationales Format) und `.txt`-Protokoll;
-  jede Messung wird zusätzlich fortlaufend automatisch gesichert
+- **Protokoll**: eine Seite je Messung, aus der hervorgeht, was, wie und warum gemessen wurde –
+  Name, Prüfling, Ziel, Notiz, Umgebungstemperatur, Geräte, Einstellungen und die Ergebnisse
+  x̄ ± u ([Beispiel](docs/report-example.de.txt))
+- **Ablageordner vorher festlegen**: Messwerte (`.csv`, deutsches oder internationales Format)
+  und Protokoll (`.txt`) werden dort automatisch gespeichert, die CSV schon fortlaufend während
+  der Messung; zusätzlich lassen sich Kopien, ein ausführliches Protokoll und das Diagramm
+  exportieren
 - Geräte werden über eine im Gerät gespeicherte Kennung identifiziert – unabhängig vom COM-Port;
   die Kennung lässt sich in den erweiterten Einstellungen ändern (mit automatischer Sicherung)
 - Durchgangsprüfung und Diodentest: Gerät in den Modus schalten und an die Frontplatte übergeben
@@ -96,7 +101,9 @@ Die vollständige Hilfe aus dem Programm (**? Hilfe**, F1) gibt es auch hier:
 3. **Messablauf** – *Fortlaufende Messung* (Dauer oder unbegrenzt, Intervall) oder
    *Messreihe (Loop)* mit einer Objektliste je Gerät (eines pro Zeile; eigene Listen lassen sich
    als Vorlage speichern), dann *Messung starten*.
-4. **Export** – nach der Messung als `.csv` oder `.txt`.
+4. **Protokoll** – vor dem Start: Name der Messung, Prüfling, Ziel, Notiz, Umgebungstemperatur,
+   Name / Abteilung und der Ablageordner. CSV und Protokoll werden dort automatisch gespeichert;
+   *Export* speichert Kopien, das ausführliche Protokoll und das Diagramm.
 
 Das Hilfefenster (F1) erklärt alle Funktionen ausführlich.
 
@@ -104,7 +111,7 @@ Das Hilfefenster (F1) erklärt alle Funktionen ausführlich.
 
 | Was | Linux | Windows |
 |---|---|---|
-| Autosave | `~/.local/share/HPMulti-Tool/measurements` | `%APPDATA%\HPMulti-Tool\measurements` |
+| CSV und Protokoll | Ablageordner (Karte *Protokoll*); Standard `~/.local/share/HPMulti-Tool/measurements` | Ablageordner; Standard `%APPDATA%\HPMulti-Tool\measurements` |
 | Kennungs-Sicherungen | `~/.local/share/HPMulti-Tool/calibration_backups` | `%APPDATA%\HPMulti-Tool\calibration_backups` |
 | Prüfprofile | `~/.local/share/HPMulti-Tool/profiles` | `%APPDATA%\HPMulti-Tool\profiles` |
 | Einstellungen | `~/.config/HPMulti-Tool/HPMulti-Tool.conf` | Registry `HKCU\Software\HPMulti-Tool` |
@@ -116,7 +123,7 @@ Siehe [README.md](README.md#development). Texte im Code sind englisch; die deuts
 
 **Hilfeseiten:** die Hilfe steht in `hpmultitool/gui/help_content.py`; nach einer Änderung
 `.venv/bin/python tools/export_help.py` ausführen, das aktualisiert `docs/HELP.md` und
-`docs/HILFE.md` (ein Test prüft, dass sie übereinstimmen). `tools/screenshots.py [--lang de]` erneuert die
+`docs/HILFE.md` (ein Test prüft, dass sie übereinstimmen). `tools/screenshots.py [--lang de]` erneuert das Beispielprotokoll und die
 Screenshots in `docs/` mit dem Simulator.
 
 **Programmdatei bauen:** `.venv/bin/pip install -r packaging/requirements-build.txt`, dann

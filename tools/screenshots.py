@@ -1,13 +1,16 @@
-"""Take the README screenshots with the simulator (no hardware, real settings untouched).
+"""Take the README screenshots and the example report with the simulator.
 
-    python tools/screenshots.py            # English -> docs/screenshot-*.png
-    python tools/screenshots.py --lang de  # German  -> docs/screenshot-*.de.png
+No hardware is needed and the real settings are untouched.
+
+    python tools/screenshots.py            # English -> docs/screenshot-*.png, report-example.txt
+    python tools/screenshots.py --lang de  # German  -> docs/screenshot-*.de.png, report-example.de.txt
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -26,6 +29,17 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from hpmultitool import i18n  # noqa: E402
 
 SIZE = (1960, 960)
+
+REPORT_TEXTS = {
+    "en": {"title": "Cable reel 196R226 – core symmetry", "test_object": "Cable reel 196R226",
+           "goal": "Are the core resistances symmetric enough for 3-wire Pt100?",
+           "note": "Incoming inspection, new reel from the supplier.",
+           "operator": "J. Doe / Test lab", "temperature": "21.5"},
+    "de": {"title": "Kabelrolle 196R226 – Adernsymmetrie", "test_object": "Kabelrolle 196R226",
+           "goal": "Sind die Adernwiderstände symmetrisch genug für 3-Leiter-Pt100?",
+           "note": "Eingangsprüfung, neue Rolle vom Lieferanten.",
+           "operator": "M. Muster / Prüffeld", "temperature": "21,5"},
+}
 
 
 def main() -> int:
@@ -74,8 +88,11 @@ def main() -> int:
     second.function.select_data("VOLT:DC")
     window.plan_card.duration.set_seconds(60)
     window.plan_card.interval.set_seconds(0.5)
+    window.report_card.title.setText("Shunt 100 Ω")
+    window.report_card.temperature.setText(REPORT_TEXTS[args.lang]["temperature"])
     window.start_measurement()
     wait(12)
+    window.sidebar_scroll.ensureWidgetVisible(window.plan_card.progress)
     shot(window, "main")
     window.runner.stop()
     wait(until=lambda: not window.runner.busy)
@@ -85,6 +102,12 @@ def main() -> int:
     window = new_window()
     for panel in window.panels.values():
         panel.function.select_data("FRES")
+    report = window.report_card
+    texts = REPORT_TEXTS[args.lang]
+    report.set_folder(Path(_TMP) / ("Measurements" if args.lang == "en" else "Messungen"))
+    for name in ("title", "test_object", "goal", "note", "operator", "temperature"):
+        getattr(report, name).setText(texts[name])
+        getattr(report, name).setCursorPosition(0)
     card = window.plan_card
     card.mode.select_data("loop")
     colours = {"en": (["red", "black", "green"], ["yellow", "white", "brown"]),
@@ -107,6 +130,10 @@ def main() -> int:
     window.runner.end_series()
     wait(until=lambda: not window.runner.busy)
     window.close()
+    newest = max(report.folder().glob("*.txt"), key=lambda path: path.stat().st_mtime)
+    example = ROOT / "docs" / f"report-example{suffix}.txt"
+    shutil.copyfile(newest, example)
+    print(f"wrote {example.relative_to(ROOT)}")
 
     # 3. Live mode: virtual front panel
     window = new_window()

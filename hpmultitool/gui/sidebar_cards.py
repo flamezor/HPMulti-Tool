@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (QCheckBox, QHBoxLayout, QInputDialog, QMessageBox
 from .. import APP_NAME
 from ..export import CSV_FORMATS
 from ..i18n import tr
-from ..paths import autosave_dir
 from ..profiles import delete_profile, list_profiles, load_profile, profile_dir
 from .device_list import DeviceRow
 from .widgets import Card, DataCombo, FormRow, hint, muted
@@ -187,23 +186,21 @@ class ExportCard(Card):
         self.format_combo.set_items([(k, tr(v["label"])) for k, v in CSV_FORMATS.items()],
                                     settings.value("export/csv_format", "de"))
         self.body.addWidget(FormRow(tr("CSV format"), self.format_combo))
+        self.body.addWidget(muted(tr("CSV and report are saved automatically (card Report). "
+                                     "Here you can save copies or more details.")))
         row = QHBoxLayout()
         self.csv_button = QPushButton(tr("As CSV …"))
-        self.txt_button = QPushButton(tr("As TXT …"))
-        self.csv_button.clicked.connect(lambda: self.export_requested.emit("csv"))
-        self.txt_button.clicked.connect(lambda: self.export_requested.emit("txt"))
-        row.addWidget(self.csv_button)
-        row.addWidget(self.txt_button)
-        self.body.addLayout(row)
         self.png_button = QPushButton(tr("Chart as PNG …"))
+        self.csv_button.clicked.connect(lambda: self.export_requested.emit("csv"))
         self.png_button.clicked.connect(self.chart_requested)
-        self.body.addWidget(self.png_button)
-        autosave = QPushButton(tr("Open autosave folder"))
-        autosave.setToolTip(str(autosave_dir()))
-        autosave.clicked.connect(lambda: open_folder(autosave_dir()))
-        self.body.addWidget(autosave)
-        self.body.addWidget(muted(tr("Every measurement is also saved continuously as CSV in the "
-                                     "autosave folder.")))
+        row.addWidget(self.csv_button)
+        row.addWidget(self.png_button)
+        self.body.addLayout(row)
+        self.txt_button = QPushButton(tr("Detailed report (TXT) …"))
+        self.txt_button.setToolTip(tr("Settings of every instrument, calculation of x̄ ± u and "
+                                      "all single readings"))
+        self.txt_button.clicked.connect(lambda: self.export_requested.emit("txt"))
+        self.body.addWidget(self.txt_button)
         self.set_exports_enabled(False)
 
     @property

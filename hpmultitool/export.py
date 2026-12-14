@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -11,10 +12,11 @@ from pathlib import Path
 from . import APP_NAME, __version__
 from .acquisition import Reading
 from .analysis import MIN_READINGS, Evaluation, derived_unit, evaluate, result_text
-from .functions import (CONFIDENCE_LEVELS, CONV_NONE, DeviceConfig, format_reading, format_value,
-                        number_text)
+from .functions import (CONFIDENCE_LEVELS, CONV_NONE, CONVERSION_LABELS, MATH_LABELS, MATH_NONE,
+                        DeviceConfig, format_reading, format_value, number_text)
 from .i18n import N_, localize_number, tr
 from .instrument import DeviceInfo
+from .specs import SPEC_PERIODS
 
 CSV_FORMATS = {
     "de": {"label": N_("German (Excel DE): semicolon, decimal comma"), "delimiter": ";",
@@ -74,9 +76,16 @@ class MeasurementRecord:
     started_at: datetime | None = None
     finished_at: datetime | None = None
     note: str = ""
+    ambient_temperature: float | None = None   # °C, typed in by hand; only documented
     loop: bool = False
     profile: str = ""
     stability: object = None     # acquisition.Stability or None
+    # what, why and by whom (card "Report"); only documented
+    title: str = ""
+    test_object: str = ""
+    goal: str = ""
+    operator: str = ""
+    live: bool = False           # recorded in live mode
 
     def rows(self):
         """All readings of all devices, ordered by step and time."""
@@ -95,6 +104,9 @@ def columns(record: MeasurementRecord) -> list[str]:
     if record.has_conversion():
         cols += [tr("Calculated"), tr("Unit (calculated)")]
     cols += [tr("Status"), tr("Raw value")]
+    # Appended at the end so the earlier columns keep their position; absent if not entered.
+    if record.ambient_temperature is not None:
+        cols.append(tr("Ambient temperature (°C)"))
     return cols
 
 
@@ -121,6 +133,8 @@ def reading_row(record: MeasurementRecord, rec: DeviceRecord, r: Reading,
     if record.has_conversion():
         row += [_plain(r.derived, decimal, cfg.digits + 1), derived_unit(cfg)]
     row += [status_text(r.status), r.raw]
+    if record.ambient_temperature is not None:
+        row.append(_plain(record.ambient_temperature, decimal))
     return row
 
 
@@ -139,6 +153,12 @@ def _duration_text(record: MeasurementRecord) -> str:
     if record.duration == 0:
         return tr("1 reading")
     return localize_number(f"{record.duration:g}") + " s"
+
+
+def _interval_text(record: MeasurementRecord) -> str:
+    if record.interval <= 0:
+        return tr("as fast as possible")
+    return localize_number(f"{record.interval:g}") + " s"
 
 
 def evaluation_notes(ev: Evaluation) -> str:
@@ -250,13 +270,17 @@ def write_txt(record: MeasurementRecord, path: Path) -> None:
     out = io.StringIO()
     line = "=" * 92
     out.write(f"{line}\n{APP_NAME} {__version__} – {tr('Measurement report')}\n{line}\n")
+    for label, value in ((tr("Measurement:"), record.title),
+                         (tr("Name / department:"), record.operator),
+                         (tr("Test object:"), record.test_object),
+                         (tr("Goal:"), record.goal)):
+        if value:
+            out.write(f"{label:<18}{value}\n")
     if record.started_at:
         out.write(f"{tr('Start:'):<18}{record.started_at:%d.%m.%Y %H:%M:%S}\n")
     if record.finished_at:
         out.write(f"{tr('End:'):<18}{record.finished_at:%d.%m.%Y %H:%M:%S}\n")
-    interval = (tr("as fast as possible") if record.interval <= 0
-                else localize_number(f"{record.interval:g}") + " s")
-    out.write(f"{tr('Interval:'):<18}{interval}\n")
+    out.write(f"{tr('Interval:'):<18}{_interval_text(record)}\n")
     label = tr("Duration per step:") if record.loop else tr("Duration:")
     out.write(f"{label:<18}{_duration_text(record)}\n")
     if record.loop:
@@ -268,6 +292,9 @@ def write_txt(record: MeasurementRecord, path: Path) -> None:
                   f"{tr('spread of the last {n} readings ≤ {limit}', n=st.window, limit=limit)}\n")
     if record.profile:
         out.write(f"{tr('Test profile:'):<18}{record.profile}\n")
+    if record.ambient_temperature is not None:
+        temperature = localize_number(f"{record.ambient_temperature:g}")
+        out.write(f"{tr('Ambient temp.:'):<18}{temperature} °C\n")
     if record.note:
         out.write(f"{tr('Note:'):<18}{record.note}\n")
 
@@ -328,6 +355,173 @@ def write_txt(record: MeasurementRecord, path: Path) -> None:
                        if r.derived is not None else "")
             text += f"  {derived:>14}"
         out.write(text + f"  {status_text(r.status)}\n")
+    Path(path).write_text(out.getvalue(), encoding="utf-8")
+
+
+# --------------------------------------------------------------------- compact report
+REPORT_WIDTH = 74
+
+
+def file_part(text: str, limit: int = 60) -> str:
+    """Text as a file name part: letters, digits, '-' and '_' (spaces become '-')."""
+    part = re.sub(r"[^\w-]+", "-", text.strip())
+    return re.sub(r"-{2,}", "-", part).strip("-_")[:limit].rstrip("-_")
+
+
+def instrument_text(info: DeviceInfo) -> str:
+    """E.g. "HP 34401A (firmware 10-5-2)" from the *IDN? answer."""
+    parts = [part.strip() for part in (info.identification or "").split(",")]
+    if len(parts) < 2:
+        return info.identification or ""
+    maker = {"HEWLETT-PACKARD": "HP"}.get(parts[0].upper(), parts[0])
+    text = f"{maker} {parts[1]}"
+    if len(parts) > 3 and parts[3]:
+        text += " " + tr("(firmware {version})", version=parts[3])
+    return text
+
+
+def settings_text(cfg: DeviceConfig) -> str:
+    """The settings that describe how an instrument measured, in one line."""
+    parts = [tr(cfg.func.label), f"{tr('Range')} {cfg.range_label()}"]
+    if cfg.func.kind != "fixed":
+        parts.append(cfg.resolution_label())
+    if cfg.math != MATH_NONE:
+        parts.append(tr(MATH_LABELS[cfg.math]))
+    if cfg.samples > 1:
+        parts.append(tr("{n} readings per point", n=cfg.samples))
+    if cfg.conversion != CONV_NONE:
+        parts.append(tr(CONVERSION_LABELS[cfg.conversion]))
+    return ", ".join(parts)
+
+
+def _period_text(record: MeasurementRecord) -> str:
+    """When the measurement ran: "14.12.2026, 13:34 – 13:36"."""
+    start, end = record.started_at, record.finished_at
+    if start is None:
+        return "—"
+    text = f"{start:%d.%m.%Y}, {start:%H:%M}"
+    if end is not None:
+        text += f" – {end:%H:%M}" if end.date() == start.date() else f" – {end:%d.%m.%Y %H:%M}"
+    return text
+
+
+def _procedure_text(record: MeasurementRecord) -> str:
+    interval = _interval_text(record)
+    if record.live:
+        return tr("Live recording, interval {interval}", interval=interval)
+    if record.loop:
+        steps = max((rec.step for rec in record.devices), default=0)
+        return tr("Measurement series with {n} steps, {duration} per step, interval {interval}",
+                  n=steps, duration=_duration_text(record), interval=interval)
+    return tr("Continuous measurement, duration {duration}, interval {interval}",
+              duration=_duration_text(record), interval=interval)
+
+
+def _table(headers: list[str], rows: list[list[str]], indent: str = "  ") -> str:
+    widths = [max(len(headers[i]), *(len(row[i]) for row in rows)) for i in range(len(headers))]
+    lines = [indent + "  ".join(h.ljust(w) for h, w in zip(headers, widths)).rstrip()]
+    for row in rows:
+        lines.append(indent + "  ".join(c.ljust(w) for c, w in zip(row, widths)).rstrip())
+    return "\n".join(lines) + "\n"
+
+
+def write_report(record: MeasurementRecord, path: Path, csv_name: str = "") -> None:
+    """Compact report: what was measured, how and why, and the results x̄ ± u."""
+    out = io.StringIO()
+    line = "=" * REPORT_WIDTH
+    title = tr("Report").upper() + (f"  {record.title}" if record.title else "")
+    date = f"{record.started_at:%d.%m.%Y}" if record.started_at else ""
+    gap = REPORT_WIDTH - len(title) - len(date)
+    out.write(f"{title}{' ' * max(gap, 2)}{date}\n{line}\n")
+    if record.operator:
+        out.write(f"{tr('Name / department:'):<23}{record.operator}\n")
+    out.write(f"{tr('Date:'):<23}{_period_text(record)}\n")
+    for heading, text in ((tr("Goal"), record.goal), (tr("Notes"), record.note)):
+        if text:
+            out.write(f"\n{heading.upper()}\n  {text}\n")
+
+    out.write(f"\n{tr('Setup').upper()}\n")
+    label_width = 21
+    if record.test_object:
+        out.write(f"  {tr('Test object:'):<{label_width}}{record.test_object}\n")
+    if record.ambient_temperature is not None:
+        temperature = localize_number(f"{record.ambient_temperature:g}")
+        out.write(f"  {tr('Ambient temperature:'):<{label_width}}{temperature} °C\n")
+    devices = list(dict.fromkeys((rec.info.label, instrument_text(rec.info))
+                                 for rec in record.devices))
+    for index, (label, text) in enumerate(devices):
+        name = tr("Instruments:") if index == 0 else ""
+        out.write(f"  {name:<{label_width}}{label:<6} {text}".rstrip() + "\n")
+    if record.profile:
+        out.write(f"  {tr('Test profile:'):<{label_width}}{record.profile}\n")
+
+    out.write(f"\n{tr('Settings').upper()}\n")
+    entries = [(tr("Procedure:"), _procedure_text(record))]
+    if record.stability is not None:
+        st = record.stability
+        limit = localize_number(f"{st.limit:g}") + (" %" if st.relative else "")
+        entries.append((tr("Until stable:"), tr("spread of the last {n} readings ≤ {limit}",
+                                                n=st.window, limit=limit)))
+    entries += list(dict.fromkeys((rec.info.label + ":", settings_text(rec.config))
+                                  for rec in record.devices))
+    width = max(len(label) for label, _ in entries) + 2
+    for label, text in entries:
+        out.write(f"  {label:<{width}}{text}\n")
+
+    with_u = [rec.config for rec in record.devices if rec.config.uncertainty]
+    levels = list(dict.fromkeys(cfg.confidence for cfg in with_u))
+    periods = list(dict.fromkeys(cfg.spec_period for cfg in with_u))
+    heading = tr("Results").upper()
+    if len(levels) == 1:
+        heading += "  (x̄ ± u, " + tr("confidence level {level}",
+                                       level=confidence_text(levels[0])) + ")"
+    elif not levels:
+        heading += "  (x̄)"
+    out.write(f"\n{heading}\n")
+    headers = [tr("Object"), tr("Instrument"), tr("n"), tr("Result")]
+    rows, extra = [], {"converted": False, "stable": False, "level": len(levels) > 1,
+                       "note": False}
+    for rec in sorted(record.devices, key=lambda r: (r.step, r.info.label)):
+        cfg, ev = rec.config, rec.evaluation()
+        if not ev.n:
+            result = "—"
+        elif ev.with_uncertainty:
+            result = result_text(ev.mean, ev.u, cfg.unit)
+        else:
+            result = format_reading(cfg, ev.mean)
+        converted = ev.converted(cfg)
+        converted_text = (result_text(converted.mean, converted.u, derived_unit(cfg))
+                          if converted is not None else "")
+        stable = ""
+        if rec.stability_used:
+            stable = (format_reading(cfg, rec.stable_value) if rec.stable_value is not None
+                      else tr("not stable"))
+        level = confidence_text(cfg.confidence) if cfg.uncertainty else ""
+        note = evaluation_notes(ev)
+        extra["converted"] |= bool(converted_text)
+        extra["stable"] |= bool(stable)
+        extra["note"] |= bool(note)
+        rows.append([cfg.label or "—", rec.info.label, str(ev.n), result,
+                     converted_text, stable, level, note])
+    optional = [(4, "converted", tr("Result (calculated)")),
+                (5, "stable", tr("Final value (stable)")),
+                (6, "level", tr("Confidence level")), (7, "note", tr("Note"))]
+    keep = [0, 1, 2, 3] + [index for index, key, _ in optional if extra[key]]
+    headers += [name for _, key, name in optional if extra[key]]
+    if rows:
+        out.write(_table(headers, [[row[i] for i in keep] for row in rows]))
+    else:
+        out.write("  —\n")
+
+    out.write("\n")
+    if levels:
+        out.write("  u = t·s(x̄) + h\n  " + tr("h = instrument error from the data sheet"))
+        if len(periods) == 1:
+            out.write(", " + tr(dict(SPEC_PERIODS).get(periods[0], SPEC_PERIODS[-1][1])))
+        out.write("\n")
+    if csv_name:
+        out.write(f"  {tr('Single readings:')} {csv_name}\n")
+    out.write(f"{line}\n{APP_NAME} {__version__}\n")
     Path(path).write_text(out.getvalue(), encoding="utf-8")
 
 

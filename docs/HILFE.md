@@ -15,7 +15,7 @@ Dieselbe Hilfe wie im Programm (**? Hilfe** oder **F1**). [English version](HELP
 - [Messablauf & Messreihe (Loop)](#messablauf--messreihe-loop)
 - [Live-Modus](#live-modus)
 - [Prüfprofile](#prüfprofile)
-- [Export & Dateien](#export--dateien)
+- [Protokoll & Dateien](#protokoll--dateien)
 - [Gerätekennung & Erweitert](#gerätekennung--erweiterte-einstellungen-)
 - [Fehlerbehebung](#fehlerbehebung)
 
@@ -28,11 +28,13 @@ Keysight 34401A über RS-232.</p>
 wählen, welche messen.</li>
 <li><b>Geräteeinstellungen</b> (Mitte): ein Reiter pro Gerät – Funktion, Bereich, Digits, Math,
 Auswertung, Trigger.</li>
+<li><b>Protokoll</b> (links): Name der Messung, Prüfling, Ziel, Notiz, Umgebungstemperatur,
+Name / Abteilung und der Ablageordner.</li>
 <li><b>Messablauf</b> (links): Dauer, Intervall, fortlaufende Messung oder Messreihe (Loop). Dann
 <i>Messung starten</i>.</li>
 <li><b>Live-Messwerte</b> (rechts): große Anzeige, Diagramm, Tabelle, Übersicht, Protokoll.</li>
-<li><b>Export</b>: als CSV oder TXT speichern. Jede Messung wird zusätzlich automatisch
-gesichert.</li>
+<li>Nach der Messung werden Messwerte (CSV) und Protokoll (TXT) automatisch im Ablageordner
+gespeichert. <b>Export</b> speichert Kopien, das ausführliche Protokoll und das Diagramm.</li>
 </ol>
 <p>Tastenkürzel: <b>F1</b> Hilfe, <b>F5</b> Geräte suchen, <b>Enter</b> nächsten Schritt einer
 Messreihe messen.</p>
@@ -125,7 +127,7 @@ nur die Kombinationen, die das Gerät unterstützt.</p>
 <li><b>Null</b>: zieht einen Offset ab – den ersten Messwert oder einen festen Wert (z. B. den
 Leitungswiderstand).</li>
 <li><b>Min / Max / Mittelwert</b>: das Gerät führt eine Statistik; sie wird am Ende gelesen und im
-TXT-Protokoll ausgegeben.</li>
+ausführlichen Protokoll (TXT) ausgegeben.</li>
 <li><b>dB / dBm</b>: Spannung relativ zu einer Referenz bzw. als Leistung an einem
 Referenzwiderstand.</li>
 <li><b>Grenzwerttest</b>: das Gerät markiert Werte außerhalb der Grenzen (Anzeige HI/LO,
@@ -253,7 +255,8 @@ das Tool nicht; sie ist nicht enthalten.</p>
 <ul>
 <li><b>Anzeigekachel</b>: x̄ ± u während der Messung, dazu s, h, min, max und n.</li>
 <li>Reiter <b>Übersicht</b>: je Gerät und Objekt eine Zeile mit allen Zwischenwerten.</li>
-<li><b>TXT-Protokoll</b>: die vollständige Rechnung je Gerät, einschließlich der Hinweise.</li>
+<li><b>Protokoll</b>: das Ergebnis x̄ ± u je Messobjekt; das <b>ausführliche Protokoll (TXT)</b>
+unter Export zeigt die vollständige Rechnung je Gerät, einschließlich der Hinweise.</li>
 </ul>
 
 <h3>Ohne Messunsicherheit</h3>
@@ -305,7 +308,9 @@ ab.</li>
 Pause.</li>
 </ol>
 <p>Der Reiter <b>Übersicht</b> zeigt je Objekt eine Zeile mit n, x̄, s, s(x̄), t, h, u und dem
-Ergebnis x̄ ± u. Das TXT-Protokoll beginnt mit derselben Tabelle.</p>
+Ergebnis x̄ ± u. Das Protokoll listet die Ergebnisse in derselben Reihenfolge.</p>
+<p>Was und warum gemessen wird (Name, Prüfling, Ziel, Notiz, Umgebungstemperatur), steht vor dem
+Start in der Karte <b>Protokoll</b> – siehe <i>Protokoll & Dateien</i>.</p>
 <h3>Messen bis stabil</h3>
 <p>Statt einer festen Dauer misst jedes Gerät, bis sich die Werte beruhigt haben: Die Spannweite
 (Max − Min) der letzten N Messwerte muss innerhalb einer Grenze liegen – in % vom Messwert oder
@@ -331,8 +336,9 @@ Messwerte).</li>
 <li><b>Pause</b> hält ein Gerät an, ohne die Verbindung zu trennen.</li>
 <li><b>Leserate</b>: wie oft gemessen wird; <i>So schnell wie möglich</i> hängt von der Auflösung
 ab.</li>
-<li><b>Aufnahme</b> schreibt die Messwerte jederzeit mit (inklusive Autosave). Nach <i>Aufnahme
-stoppen</i> stehen die Daten unter Messung › Export (CSV/TXT) und als PNG bereit. Eine Änderung der
+<li><b>Aufnahme</b> schreibt die Messwerte jederzeit mit. Nach <i>Aufnahme stoppen</i> liegen CSV
+und Protokoll im Ablageordner (Karte <i>Protokoll</i>, mit den dort eingetragenen Texten); Kopien,
+das ausführliche Protokoll und das PNG gibt es unter Messung › Export. Eine Änderung der
 Einstellungen während der Aufnahme beginnt einen neuen Abschnitt im Protokoll.</li>
 <li>Änderungen im Live-Modus werden in die Geräteeinstellungen übernommen, eine folgende Messung
 nutzt sie also.</li>
@@ -342,32 +348,57 @@ nutzt sie also.</li>
 ## Prüfprofile
 
 <p>Ein Prüfprofil speichert eine komplette Einrichtung unter einem Namen: Betriebsart, Dauer,
-Intervall, Objektliste, „bis stabil“-Einstellungen, CSV-Format und die Einstellungen jedes Geräts
-(Funktion, Bereich, Digits, Math, Auswertung, Trigger).</p>
+Intervall, Objektliste, „bis stabil“-Einstellungen, CSV-Format, das Ziel des Protokolls und die
+Einstellungen jedes Geräts (Funktion, Bereich, Digits, Math, Auswertung, Trigger).</p>
 <ul>
 <li><b>Speichern …</b> sichert die aktuelle Einrichtung (ein vorhandener Name wird nach Rückfrage
 überschrieben).</li>
 <li><b>Laden</b> übernimmt das gewählte Profil. Geräteeinstellungen gehen an das Gerät mit
 derselben Kennung; ist es nicht angeschlossen, werden die Einstellungen der Reihe nach auf die
 übrigen Geräte verteilt.</li>
-<li>Der Name des aktiven Profils steht im TXT-Protokoll.</li>
+<li>Der Name des aktiven Profils steht im Protokoll.</li>
 <li>Profile sind JSON-Dateien im Profilordner (📁) und lassen sich auf andere Rechner
 kopieren.</li>
 </ul>
 
-## Export & Dateien
+## Protokoll & Dateien
 
+<p>Die Karte <b>Protokoll</b> hält fest, was, wie und warum gemessen wird. Vor dem Start
+eintragen; während der Messung ist sie gesperrt.</p>
+<ul>
+<li><b>Name der Messung</b> – Überschrift des Protokolls und Teil der Dateinamen.</li>
+<li><b>Prüfling</b>, <b>Ziel</b> (welche Frage soll beantwortet werden?), <b>Notiz</b> (wieso und
+weshalb wird gemessen?).</li>
+<li><b>Umgebungstemperatur</b> (optional): wird von Hand eingetragen und nur dokumentiert – im
+Protokoll und als letzte CSV-Spalte; damit wird nichts berechnet. Hinweis: Die
+Genauigkeitsangaben des Geräts gelten bei 18–28 °C.</li>
+<li><b>Name / Abteilung</b> und der <b>Ablageordner</b> bleiben für den nächsten Start erhalten,
+das Ziel gehört zum Prüfprofil. Name, Prüfling, Notiz und Temperatur beginnen leer, damit kein
+alter Wert in ein neues Protokoll rutscht.</li>
+</ul>
+<h3>Automatisch gespeichert</h3>
+<p>Während der Messung werden die Messwerte fortlaufend als CSV im Ablageordner gespeichert – bei
+einem Absturz von Programm oder PC geht nichts verloren. Am Ende (auch nach <i>Stopp</i>,
+<i>Messreihe beenden</i> oder einer Live-Aufnahme) kommt das Protokoll mit demselben Namen
+daneben, z. B. <code>20261214_133417_Kabelrolle-196R226.csv</code> und <code>.txt</code>. Ohne
+gewählten Ordner landet beides im Sicherungsordner des Programms. Ist der gewählte Ordner nicht
+erreichbar (z. B. Netzlaufwerk), wird stattdessen der Sicherungsordner benutzt, und das Protokoll
+der Oberfläche meldet es.</p>
+<p>Das <b>Protokoll</b> passt auf eine Seite: Überschrift mit Name und Datum, Name / Abteilung,
+Ziel, Notiz, Messaufbau (Prüfling, Umgebungstemperatur, Geräte), Messeinstellungen (Ablauf;
+Funktion, Bereich und Auflösung je Gerät) und die Ergebnisse x̄ ± u je Messobjekt mit
+Vertrauensniveau, dazu der Name der CSV-Datei mit den Einzelwerten.</p>
+<h3>Export</h3>
 <ul>
 <li><b>CSV</b>: eine Zeile je Messwert – Datum, Uhrzeit, Schritt, Messpunkt, Kennung,
 Bezeichnung, Port, Funktion, Bereich, Auflösung, Messwert (auf die Digits gerundet), Einheit,
-optional berechneter Wert, Status und Rohwert. Format: Deutsch (Semikolon,
-Dezimalkomma – öffnet direkt in deutschem Excel) oder international.</li>
-<li><b>TXT</b>: lesbares Protokoll mit allen Einstellungen, dem Messergebnis x̄ ± u samt allen
-Zwischenwerten, Übersicht und allen Messwerten.</li>
+optional berechneter Wert, Status und Rohwert. Wurde eine Umgebungstemperatur eingetragen, folgt
+sie als letzte Spalte. Format: Deutsch (Semikolon, Dezimalkomma – öffnet direkt in deutschem
+Excel) oder international.</li>
+<li><b>Ausführliches Protokoll (TXT)</b>: alle Einstellungen jedes Geräts, das Messergebnis
+x̄ ± u samt allen Zwischenwerten, Übersicht und alle Messwerte.</li>
 <li><b>Diagramm als PNG</b>: speichert das aktuelle Diagramm (alle Geräte, Uhrzeit auf der
 x-Achse) als Bild in doppelter Bildschirmauflösung.</li>
-<li><b>Autosave</b>: jede Messung wird fortlaufend als CSV im Autosave-Ordner gespeichert – bei
-einem Absturz von Programm oder PC gehen keine Daten verloren.</li>
 </ul>
 <p>Status: OK, OVERLOAD (Eingang außerhalb des Bereichs, z. B. offener Leiter), UNTER/ÜBER GRENZE,
 TIMEOUT (keine Antwort).</p>

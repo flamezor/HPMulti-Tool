@@ -1,0 +1,34 @@
+PROTOKOLL  Kabelrolle 196R226 – Adernsymmetrie                  14.12.2026
+==========================================================================
+Name / Abteilung:      M. Muster / Prüffeld
+Datum:                 14.12.2026, 14:58 – 14:58
+
+ZIEL
+  Sind die Adernwiderstände symmetrisch genug für 3-Leiter-Pt100?
+
+NOTIZ
+  Eingangsprüfung, neue Rolle vom Lieferanten.
+
+MESSAUFBAU
+  Prüfling:            Kabelrolle 196R226
+  Umgebungstemperatur: 21,5 °C
+  Geräte:              DMM-1  HP 34401A (Firmware 10-5-2)
+                       DMM-2  HP 34401A (Firmware 10-5-2)
+
+MESSEINSTELLUNGEN
+  Ablauf:  Messreihe mit 2 Schritten, je Schritt 2 s, Intervall 0,5 s
+  DMM-1:   Widerstand 4-Leiter (Ω4W), Messbereich Auto, 6½ Digits · schnell (10 NPLC)
+  DMM-2:   Widerstand 4-Leiter (Ω4W), Messbereich Auto, 6½ Digits · schnell (10 NPLC)
+
+ERGEBNISSE  (x̄ ± u, Vertrauensniveau 68,3 % (1 σ))
+  Messobjekt  Gerät  n  Ergebnis
+  rot         DMM-1  5  (108,645 ± 0,021) Ω
+  gelb        DMM-2  5  (108,645 ± 0,021) Ω
+  schwarz     DMM-1  5  (108,645 ± 0,021) Ω
+  weiß        DMM-2  5  (108,645 ± 0,021) Ω
+
+  u = t·s(x̄) + h
+  h = Gerätefehler laut Datenblatt, 1 Jahr nach Kalibrierung (23 °C ± 5 °C)
+  Einzelwerte: 20261214_145806_Kabelrolle-196R226-Adernsymmetrie.csv
+==========================================================================
+HPMulti-Tool 0.1.3
