@@ -1,7 +1,7 @@
 PROTOKOLL  Kabelrolle 196R226 – Adernsymmetrie                  14.12.2026
 ==========================================================================
 Name / Abteilung:      M. Muster / Prüffeld
-Datum:                 14.12.2026, 14:58 – 14:58
+Datum:                 14.12.2026, 17:05 – 17:05
 
 ZIEL
   Sind die Adernwiderstände symmetrisch genug für 3-Leiter-Pt100?
@@ -29,6 +29,6 @@ ERGEBNISSE  (x̄ ± u, Vertrauensniveau 68,3 % (1 σ))
 
   u = t·s(x̄) + h
   h = Gerätefehler laut Datenblatt, 1 Jahr nach Kalibrierung (23 °C ± 5 °C)
-  Einzelwerte: 20261214_145806_Kabelrolle-196R226-Adernsymmetrie.csv
+  Einzelwerte: 20261214_170504_Kabelrolle-196R226-Adernsymmetrie.csv
 ==========================================================================
-HPMulti-Tool 0.1.3
+HPMulti-Tool 0.1.4
