@@ -8,6 +8,7 @@ from PySide6.QtCore import QRegularExpression, QSettings
 from PySide6.QtGui import QRegularExpressionValidator
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLineEdit, QToolButton, QWidget
 
+from ..demo import demo_output_dir
 from ..i18n import tr
 from ..paths import autosave_dir
 from .sidebar_cards import open_folder
@@ -25,6 +26,8 @@ class ReportCard(Card):
     def __init__(self, settings: QSettings):
         super().__init__(tr("Report"))
         self._settings = settings
+        self._demo = False
+        self._running = False
         self.title = QLineEdit()
         self.title.setPlaceholderText(tr("e.g. cable reel 196R226 – core symmetry"))
         self.body.addWidget(FormRow(tr("Name of the measurement"), self.title))
@@ -72,7 +75,12 @@ class ReportCard(Card):
 
     # ------------------------------------------------------------------ folder
     def folder(self) -> Path:
-        """The chosen storage folder; the autosave folder if none was chosen."""
+        """The chosen storage folder; the autosave folder if none was chosen.
+
+        In demo mode a temporary folder, so simulated readings never land among real ones.
+        """
+        if self._demo:
+            return demo_output_dir()
         chosen = str(self._settings.value("report/folder", "") or "")
         return Path(chosen) if chosen else autosave_dir()
 
@@ -80,9 +88,22 @@ class ReportCard(Card):
         self._settings.setValue("report/folder", str(path) if path else "")
         self._show_folder()
 
+    def set_demo(self, demo: bool):
+        """Demo mode: files go to a temporary folder; the storage folder stays as it is."""
+        self._demo = demo
+        self.change_button.setEnabled(not demo and not self._running)
+        self._show_folder()
+
     def _show_folder(self):
-        chosen = bool(self._settings.value("report/folder", ""))
         path = str(self.folder())
+        if self._demo:
+            self.folder_field.setText(tr("{path} (demo mode: temporary folder)", path=path))
+            self.folder_field.setCursorPosition(0)
+            self.folder_field.setToolTip(path + "\n" + tr(
+                "In demo mode the readings and reports are saved in this temporary folder, not "
+                "in the storage folder. Their names start with DEMO_."))
+            return
+        chosen = bool(self._settings.value("report/folder", ""))
         self.folder_field.setText(path if chosen else
                                   tr("{path} (autosave folder of the program)", path=path))
         self.folder_field.setCursorPosition(0)
@@ -114,9 +135,11 @@ class ReportCard(Card):
                 "ambient_temperature": self.ambient_temperature()}
 
     def set_running(self, running: bool):
+        self._running = running
         for widget in (self.title, self.test_object, self.goal, self.note, self.temperature,
-                       self.operator, self.change_button):
+                       self.operator):
             widget.setEnabled(not running)
+        self.change_button.setEnabled(not running and not self._demo)
 
     def store(self, settings: QSettings):
         settings.setValue("report/operator", self.operator.text().strip())

@@ -2,7 +2,7 @@
 
 The window assembles the parts and connects them:
 
-- ``HeaderBar``           title, page switch, language, help, theme
+- ``HeaderBar``           title, page switch, demo mode, language, help, theme
 - sidebar cards           instruments, test profile, report, measurement plan, export
 - settings tabs           one ``DeviceSettingsPanel`` per instrument
 - ``ResultsView``         banner, readout tiles, chart, table, overview, log
@@ -10,7 +10,8 @@ The window assembles the parts and connects them:
 - ``LivePage``            live mode
 
 It also owns what concerns several parts: the detected instruments and their
-stored settings, loading/saving profiles and exporting.
+stored settings, loading/saving profiles, exporting and the demo mode (simulated
+instruments instead of the real ones, switched in the header).
 """
 
 from __future__ import annotations
@@ -22,13 +23,16 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings, QThreadPool, QTimer, Qt, Signal
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import (QApplication, QFileDialog, QMainWindow, QMessageBox, QScrollArea,
-                               QSplitter, QStackedWidget, QTabWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QFileDialog, QLabel, QMainWindow, QMessageBox,
+                               QScrollArea, QSplitter, QStackedWidget, QTabWidget, QVBoxLayout,
+                               QWidget)
 
 from .. import APP_NAME
+from .. import simulator
 from ..acquisition import set_mode_only
-from ..export import (DeviceRecord, LiveCsvWriter, MeasurementRecord, file_part, write_csv,
-                      write_report, write_txt)
+from ..demo import demo_output_dir, load_signals, save_signals
+from ..export import (DEMO_FILE_PREFIX, DeviceRecord, LiveCsvWriter, MeasurementRecord,
+                      file_part, write_csv, write_report, write_txt)
 from ..functions import DeviceConfig, is_loggable, not_loggable_text, validate
 from ..i18n import language, tr
 from ..instrument import DeviceInfo, discover
@@ -36,6 +40,7 @@ from ..paths import autosave_dir
 from ..profiles import assign_configs, save_profile
 from ..series import LoopState, build_loop_steps
 from .advanced_dialog import AdvancedDialog
+from .demo_dialog import DemoDialog
 from .device_list import DeviceRow
 from .device_panel import DeviceSettingsPanel
 from .header import PAGE_LIVE, PAGE_MEASUREMENT, HeaderBar
@@ -63,8 +68,13 @@ class MainWindow(QMainWindow):
     language_change_requested = Signal(str)
 
     def __init__(self, simulate: bool = False, devices: list[DeviceInfo] | None = None):
+        """``simulate``: start in demo mode (simulated instruments)."""
         super().__init__()
-        self.simulate = simulate
+        self.demo = simulate
+        self.demo_signals = load_signals()
+        for port, signal in self.demo_signals.items():
+            simulator.set_signal(port, signal)
+        self.demo_dialog: DemoDialog | None = None
         self.settings = QSettings(APP_NAME, APP_NAME)
         self.theme = self.settings.value("ui/theme", "dark")
         self.pool = QThreadPool.globalInstance()
@@ -72,10 +82,10 @@ class MainWindow(QMainWindow):
         self.devices: list[DeviceInfo] = []
         self.panels: dict[str, DeviceSettingsPanel] = {}
 
-        self.setWindowTitle(f"{APP_NAME}  –  HP 34401A" + ("  [Simulation]" if simulate else ""))
         self.setWindowIcon(app_icon())
         self.resize(1600, 960)
         self._build()
+        self._show_demo_state()
         self.apply_theme(self.theme)
         geometry = self.settings.value("ui/geometry")
         if geometry is not None:
@@ -92,13 +102,20 @@ class MainWindow(QMainWindow):
         root = QVBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-        self.header = HeaderBar(self.simulate)
+        self.header = HeaderBar(self.demo)
+        self.header.demo_toggled.connect(self.set_demo)
+        self.header.demo_signals_requested.connect(self.show_demo_dialog)
         self.header.page_requested.connect(self.show_page)
         self.header.language_selected.connect(self._language_selected)
         self.header.theme_toggled.connect(
             lambda: self.apply_theme("light" if self.theme == "dark" else "dark"))
         self.header.help_requested.connect(self.show_help)
         root.addWidget(self.header)
+        self.demo_banner = QLabel(tr("DEMO MODE  ·  simulated instruments – the readings are "
+                                     "not real measurements"))
+        self.demo_banner.setObjectName("DemoBanner")
+        self.demo_banner.setAlignment(Qt.AlignCenter)
+        root.addWidget(self.demo_banner)
 
         self.results = ResultsView(self.theme)
         splitter = QSplitter(Qt.Horizontal)
@@ -250,6 +267,54 @@ class MainWindow(QMainWindow):
     def show_help(self):
         HelpDialog(self).exec()
 
+    # ================================================================ demo mode
+    def _show_demo_state(self):
+        self.setWindowTitle(f"{APP_NAME}  –  HP 34401A" + ("  [DEMO]" if self.demo else ""))
+        self.header.set_demo(self.demo)
+        self.demo_banner.setVisible(self.demo)
+        self.report_card.set_demo(self.demo)
+
+    def set_demo(self, demo: bool):
+        """Switch between real and simulated instruments; scans for instruments again."""
+        if demo == self.demo:
+            self.header.set_demo(demo)
+            return
+        if self.busy():
+            QMessageBox.information(self, APP_NAME, tr("The demo mode can be switched after the "
+                                                       "measurement."))
+            self.header.set_demo(self.demo)
+            return
+        self.store_configs()
+        self.demo = demo
+        self._show_demo_state()
+        if not demo and self.demo_dialog is not None:
+            self.demo_dialog.close()
+        self.log_message(tr("Demo mode on – simulated instruments, the readings are not real.")
+                         if demo else tr("Demo mode off – real instruments."),
+                         "warn" if demo else "info")
+        self.scan_devices()
+
+    def show_demo_dialog(self):
+        if not self.demo:
+            return
+        labels = {info.port: info.label for info in self.devices if info.simulated}
+        if self.demo_dialog is None:
+            self.demo_dialog = DemoDialog(self.demo_signals, labels, self)
+            self.demo_dialog.signal_changed.connect(self._demo_signal_changed)
+        else:
+            self.demo_dialog.set_labels(labels)
+        self.demo_dialog.show()
+        self.demo_dialog.raise_()
+        self.demo_dialog.activateWindow()
+
+    def _demo_signal_changed(self, port: str, signal):
+        self.demo_signals[port] = signal
+        simulator.set_signal(port, signal)
+        try:
+            save_signals(self.demo_signals)
+        except OSError as error:
+            self.log_message(tr("Demo signals could not be saved: {error}", error=error), "warn")
+
     # ================================================================ pages / live
     def show_page(self, index: int):
         current = self.pages.currentIndex()
@@ -296,20 +361,24 @@ class MainWindow(QMainWindow):
             return
         self.store_configs()
         self.devices_card.set_scanning(True)
+        self.header.demo_button.setEnabled(False)
         self.plan_card.set_start_enabled(False)
         include_all = self.devices_card.all_ports.isChecked()
         self.settings.setValue("scan/all_ports", include_all)
         self.log_message(tr("Scanning serial ports for HP 34401A …"))
-        self._run_task(lambda: discover(include_all, self.simulate), self._devices_found,
+        demo = self.demo
+        self._run_task(lambda: discover(include_all, demo), self._devices_found,
                        self._scan_failed)
 
     def _scan_failed(self, error):
         self.devices_card.set_scanning(False)
+        self.header.demo_button.setEnabled(True)
         self.log_message(tr("Scan failed: {error}", error=error), "error")
         self._update_start_enabled()
 
     def _devices_found(self, devices: list[DeviceInfo]):
         self.devices_card.set_scanning(False)
+        self.header.demo_button.setEnabled(not self.busy())
         devices.sort(key=lambda d: (d.label, d.port))
         self.devices = devices
         self.panels.clear()
@@ -479,6 +548,7 @@ class MainWindow(QMainWindow):
             panel.set_busy(running)
         self.export_card.format_combo.setEnabled(not running)
         self.header.language_combo.setEnabled(not running)
+        self.header.demo_button.setEnabled(not running)
         record = self.runner.record
         self.export_card.set_exports_enabled(not running and record is not None and any(
             rec.readings for rec in record.devices))
@@ -523,6 +593,7 @@ class MainWindow(QMainWindow):
 
         record = MeasurementRecord([], plan.interval, plan.duration, loop=loop,
                                    profile=self.current_profile, stability=plan.stability,
+                                   demo=any(info.simulated for info, _ in selected),
                                    **self.report_card.values())
         record.devices = [DeviceRecord(i, c) for i, c in steps[0]]  # for the CSV columns
         writer = self.open_csv_writer(record, [info.label for info, _ in selected])
@@ -532,11 +603,15 @@ class MainWindow(QMainWindow):
         self.runner.start(steps, plan, record, writer, loop_state)
 
     def file_stem(self, record: MeasurementRecord, ids: list[str], live: bool = False) -> str:
-        """File name without extension: time stamp and measurement name (else the IDs)."""
+        """File name without extension: time stamp and measurement name (else the IDs).
+
+        Files of a demo measurement start with DEMO_.
+        """
         stamp = (record.started_at or datetime.now()).strftime("%Y%m%d_%H%M%S")
         name = file_part(record.title) or "-".join(
             dict.fromkeys(safe_name(i) or "dev" for i in ids))
-        return f"{stamp}_live_{name}" if live else f"{stamp}_{name}"
+        stem = f"{stamp}_live_{name}" if live else f"{stamp}_{name}"
+        return DEMO_FILE_PREFIX + stem if record.demo else stem
 
     def open_csv_writer(self, record: MeasurementRecord, ids: list[str],
                         live: bool = False) -> LiveCsvWriter | None:
@@ -568,7 +643,8 @@ class MainWindow(QMainWindow):
             path = Path(csv_path).with_suffix(".txt")
         else:
             ids = [rec.info.label for rec in record.devices]
-            path = autosave_dir() / f"{self.file_stem(record, ids, record.live)}.txt"
+            folder = demo_output_dir() if record.demo else autosave_dir()
+            path = folder / f"{self.file_stem(record, ids, record.live)}.txt"
         try:
             write_report(record, path, Path(csv_path).name if csv_path is not None else "")
         except OSError as error:
@@ -697,6 +773,8 @@ class MainWindow(QMainWindow):
                                                        "quit?")) != QMessageBox.Yes:
                 return False
             self.runner.shutdown()
+        if self.demo_dialog is not None:
+            self.demo_dialog.close()
         self._store_settings()
         self.settings.setValue("ui/geometry", self.saveGeometry())
         return True

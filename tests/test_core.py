@@ -124,7 +124,7 @@ class SimulatedSessionTests(unittest.TestCase):
         write_txt(record, out / "c.txt")
         text = (out / "a.csv").read_text(encoding="utf-8-sig").splitlines()
         self.assertEqual(len(text), 1 + 8)
-        self.assertIn(";DMM-1;", text[1] + text[2])
+        self.assertIn(";Demo-1;", text[1] + text[2])
         self.assertIn("Measurement report", (out / "c.txt").read_text(encoding="utf-8"))
 
     def test_stop_unlimited(self):
@@ -157,7 +157,7 @@ class DeviceIdTests(unittest.TestCase):
             self.assertTrue(meter.calibration_secured())
         finally:
             meter.close()
-        write_device_id(info, "DMM-2", "HP034401", log=lambda _: None)
+        write_device_id(info, "Demo-2", "HP034401", log=lambda _: None)   # restore the default ID
 
 
 if __name__ == "__main__":

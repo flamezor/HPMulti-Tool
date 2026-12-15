@@ -15,7 +15,7 @@ from ..export import (SUMMARY_ALWAYS, SUMMARY_HEADERS, MeasurementRecord, summar
                       summary_rows)
 from ..i18n import tr
 from .loop_banner import LoopBanner
-from .plotting import ClockAxis, add_limit_lines, apply_plot_theme, style_plot
+from .plotting import ClockAxis, add_demo_watermark, add_limit_lines, apply_plot_theme, style_plot
 from .readings import WARN_COLOR, ReadingsModel, ReadoutTile
 from .widgets import hint, section_label
 
@@ -128,6 +128,8 @@ class ResultsView(QWidget):
             add_limit_lines(item, config, self.theme)
             curve = item.plot([], [], pen=pg.mkPen(color, width=2), symbol="o", symbolSize=4,
                               symbolBrush=color, symbolPen=None)
+            if info.simulated:
+                add_demo_watermark(item, self.theme)
             if first is None:
                 first = item
             else:

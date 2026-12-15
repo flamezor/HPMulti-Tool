@@ -22,8 +22,8 @@ from ..functions import (AC_RESOLUTIONS, AUTO, FUNCTION_GROUPS, FUNCTIONS, GATE_
 from ..i18n import N_, localize_number, tr
 from ..instrument import DeviceInfo
 from ..live import LiveSession
-from .plotting import ClockAxis, apply_plot_theme, style_plot
-from .widgets import DataCombo, hint, muted
+from .plotting import ClockAxis, add_demo_watermark, apply_plot_theme, style_plot
+from .widgets import DataCombo, ValueLabel, hint, muted
 
 LIVE_RATES = [(0, N_("As fast as possible")), (0.2, N_("0.2 s")), (0.5, N_("0.5 s")),
               (1, N_("1 s")), (2, N_("2 s")), (5, N_("5 s"))]
@@ -90,7 +90,7 @@ class LivePanel(QFrame):
         dlay.setSpacing(0)
         self.flags = QLabel()
         self.flags.setObjectName("LiveFlags")
-        self.value = QLabel("—")
+        self.value = ValueLabel("—", demo=info.simulated)
         self.value.setObjectName("LiveValue")
         self.value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.value.setMinimumWidth(10)
@@ -513,6 +513,8 @@ class LivePage(QWidget):
             item.setDownsampling(auto=True, mode="peak")
             item.showGrid(x=True, y=True, alpha=0.25)
             curve = item.plot([], [], pen=pg.mkPen(color, width=2))
+            if info.simulated:
+                add_demo_watermark(item, self.main.theme)
             if first is None:
                 first = item
             else:
@@ -665,6 +667,7 @@ class LivePage(QWidget):
         self.record = MeasurementRecord([], float(self.rate.currentData() or 0), None,
                                         started_at=datetime.now().astimezone(),
                                         profile=self.main.current_profile, live=True,
+                                        demo=any(p.info.simulated for p in self.panels),
                                         **self.main.report_card.values())
         self.record_t0 = time.monotonic() - self.session.t0
         self.record_slots = [None] * len(self.panels)

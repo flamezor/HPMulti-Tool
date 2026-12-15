@@ -588,4 +588,53 @@ DE = {
     'e.g. cable reel 196R226 – core symmetry': 'z. B. Kabelrolle 196R226 – Adernsymmetrie',
     'h = instrument error from the data sheet': 'h = Gerätefehler laut Datenblatt',
     '{path} (autosave folder of the program)': '{path} (Sicherungsordner des Programms)',
+
+    # ------------------------------------------------------------------ demo mode (v0.1.5)
+    'Normal signal': 'Normales Signal',
+    'Overload': 'Überlast (Overload)',
+    'Open input': 'Offener Eingang',
+    '*** DEMO – SIMULATED READINGS, NOT A REAL MEASUREMENT ***':
+        '*** DEMO – SIMULIERTE MESSWERTE, KEINE ECHTE MESSUNG ***',
+    'Demo signals': 'Demo-Signale',
+    'Demo signals …': 'Demo-Signale …',
+    'Default signal': 'Standardsignal',
+    'Restore the default signal of this instrument': 'Standardsignal dieses Geräts wiederherstellen',
+    'Measured quantity': 'Messgröße',
+    'Nominal value': 'Nennwert',
+    'Noise (standard deviation)': 'Rauschen (Standardabweichung)',
+    'Drift per minute': 'Drift pro Minute',
+    'Case': 'Fall',
+    'Settling: start value': 'Einschwingen: Startwert',
+    'Settling: time constant τ (0 = off)': 'Einschwingen: Zeitkonstante τ (0 = aus)',
+    'Values in the chosen unit. The signal applies when the instrument measures this quantity; '
+    'other functions show fixed example values. Settling and drift start again with every '
+    'measurement, every step of a series and every change in live mode: after about 5 τ the '
+    'reading has reached the nominal value. The instrument adds its own noise (smaller with '
+    'more NPLC), the range (overload above 120 %) and the resolution.':
+        'Werte in der gewählten Einheit. Das Signal gilt, wenn das Gerät diese Messgröße misst; '
+        'andere Funktionen zeigen feste Beispielwerte. Einschwingen und Drift beginnen bei jeder '
+        'Messung, jedem Schritt einer Messreihe und jeder Änderung im Live-Modus neu: nach etwa '
+        '5 τ hat der Messwert den Nennwert erreicht. Das Gerät fügt sein eigenes Rauschen hinzu '
+        '(kleiner mit mehr NPLC), dazu den Messbereich (Überlauf über 120 %) und die Auflösung.',
+    'Set what the simulated instruments measure': 'Einstellen, was die simulierten Geräte messen',
+    'Demo': 'Demo',
+    'Demo mode: simulated instruments instead of the real ones – for trying out and setting '
+    'up without hardware':
+        'Demo-Modus: simulierte Geräte statt der echten – zum Ausprobieren und Einrichten ohne '
+        'Hardware',
+    'DEMO MODE  ·  simulated instruments – the readings are not real measurements':
+        'DEMO-MODUS  ·  simulierte Geräte – die Messwerte sind keine echten Messungen',
+    'The demo mode can be switched after the measurement.':
+        'Der Demo-Modus kann nach der Messung umgeschaltet werden.',
+    'Demo mode on – simulated instruments, the readings are not real.':
+        'Demo-Modus an – simulierte Geräte, die Messwerte sind nicht echt.',
+    'Demo mode off – real instruments.': 'Demo-Modus aus – echte Geräte.',
+    'Demo signals could not be saved: {error}':
+        'Demo-Signale konnten nicht gespeichert werden: {error}',
+    '{path} (demo mode: temporary folder)': '{path} (Demo-Modus: temporärer Ordner)',
+    'In demo mode the readings and reports are saved in this temporary folder, not in the '
+    'storage folder. Their names start with DEMO_.':
+        'Im Demo-Modus werden Messwerte und Protokolle in diesem temporären Ordner gespeichert, '
+        'nicht im Ablageordner. Ihre Namen beginnen mit DEMO_.',
+    'Demo mode: simulated reading': 'Demo-Modus: simulierter Messwert',
 }

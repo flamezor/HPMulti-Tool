@@ -12,7 +12,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="hpmultitool",
                                      description="Data acquisition for HP 34401A multimeters")
     parser.add_argument("--simulate", action="store_true",
-                        help="use two simulated multimeters instead of real hardware")
+                        help="start in demo mode: two simulated multimeters instead of "
+                             "real hardware (can also be switched in the window)")
     parser.add_argument("--lang", choices=sorted(LANGUAGES),
                         help="user interface language (default: last used, else system language)")
     args = parser.parse_args(argv)
@@ -49,8 +50,8 @@ def main(argv=None) -> int:
 
     from .gui.main_window import MainWindow
 
-    def open_window(devices=None):
-        window = MainWindow(simulate=args.simulate, devices=devices)
+    def open_window(devices=None, demo=args.simulate):
+        window = MainWindow(simulate=demo, devices=devices)
         window.language_change_requested.connect(switch_language)
         window.show()
         state["window"] = window
@@ -61,7 +62,7 @@ def main(argv=None) -> int:
             return
         set_language(code)
         install_qt_translation()
-        open_window(list(old.devices))
+        open_window(list(old.devices), old.demo)
         old.hide()
         old.deleteLater()
 

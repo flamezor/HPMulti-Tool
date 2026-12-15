@@ -9,6 +9,7 @@ THEMES = {
         "accent": "#2dd4bf", "accent_hover": "#5eead4", "accent_text": "#04201c",
         "danger": "#f87171", "warn": "#fbbf24", "ok": "#34d399",
         "plot_bg": "#111820", "grid": "#273241",
+        "demo": "#e879f9", "demo_text": "#2a0530",
     },
     "light": {
         "bg": "#eef1f5", "surface": "#ffffff", "surface2": "#f5f7fa", "input": "#ffffff",
@@ -16,8 +17,12 @@ THEMES = {
         "accent": "#0d9488", "accent_hover": "#0f766e", "accent_text": "#ffffff",
         "danger": "#dc2626", "warn": "#b45309", "ok": "#059669",
         "plot_bg": "#ffffff", "grid": "#d5dce5",
+        "demo": "#c026d3", "demo_text": "#ffffff",
     },
 }
+
+# Demo mode: magenta, a colour used nowhere else (not among the device colours).
+DEMO_COLORS = {name: theme["demo"] for name, theme in THEMES.items()}
 
 DEVICE_COLORS = ["#2dd4bf", "#f59e0b", "#a78bfa", "#f472b6", "#60a5fa", "#a3e635"]
 MONO_FONTS = "'JetBrains Mono', 'DejaVu Sans Mono', 'Cascadia Mono', Consolas, monospace"
@@ -32,8 +37,12 @@ def stylesheet(name: str, checkmark: str = "") -> str:
     #Header {{ background: {c['surface']}; border-bottom: 1px solid {c['border']}; }}
     #AppTitle {{ font-size: 15pt; font-weight: 700; background: transparent; }}
     #AppSubtitle {{ color: {c['muted']}; background: transparent; }}
-    #Badge {{ background: {c['warn']}; color: #1b1400; border-radius: 9px; padding: 2px 10px;
-              font-weight: 600; }}
+    #DemoBanner {{ background: {c['demo']}; color: {c['demo_text']}; font-weight: 800;
+                   font-size: 11pt; letter-spacing: 1px; padding: 6px 18px; }}
+    QToolButton#DemoToggle {{ padding: 6px 14px; border: 1px solid {c['demo']}; border-radius: 8px;
+                              font-weight: 700; color: {c['demo']}; }}
+    QToolButton#DemoToggle:checked {{ background: {c['demo']}; color: {c['demo_text']}; }}
+
     #Card {{ background: {c['surface']}; border: 1px solid {c['border']}; border-radius: 12px; }}
     #Card QWidget {{ background: transparent; }}
     #CardTitle {{ font-size: 11pt; font-weight: 700; }}
@@ -57,6 +66,7 @@ def stylesheet(name: str, checkmark: str = "") -> str:
     #LivePanel QWidget {{ background: transparent; }}
     #LiveDisplay {{ background: {c['input']}; border: 1px solid {c['border']}; border-radius: 10px; }}
     #LiveValue {{ font-family: {MONO_FONTS}; font-size: 40pt; font-weight: 600; color: {c['text']}; }}
+    #ReadoutValue[demo="true"], #LiveValue[demo="true"] {{ color: {c['demo']}; }}
     #LiveFlags {{ color: {c['accent']}; font-size: 9pt; font-weight: 700; letter-spacing: 1px; }}
     QPushButton#Key {{ padding: 5px 8px; min-width: 44px; border-radius: 7px; font-weight: 600; }}
     QPushButton#Key:checked {{ background: {c['accent']}; color: {c['accent_text']};

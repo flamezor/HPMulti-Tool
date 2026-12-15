@@ -3,6 +3,12 @@
 The simulation sits below the real driver: ``SimulatedHP34401A`` replaces
 only the serial port, so connect/configure/read run the same code paths
 as with a real instrument.
+
+What the inputs see is set per port in demo mode (``demo.DemoSignal``): when the
+instrument measures the quantity of that signal, the reading follows it; otherwise
+fixed example values are used. Like the real instrument, the simulation knows the
+range (overload above 120 %, autorange), the resolution of the integration time and
+adds instrument noise that shrinks with a longer integration time.
 """
 
 from __future__ import annotations
@@ -13,11 +19,13 @@ import re
 import threading
 import time
 
+from .demo import OVERLOAD_VALUE, DemoSignal, default_signals, function_ranges
 from .instrument import HP34401A, DeviceInfo
 
 
 class _State:
-    def __init__(self, message: str, count: int):
+    def __init__(self, port: str, message: str, count: int):
+        self.port = port
         self.message = message
         self.count = count
         self.secured = True
@@ -26,7 +34,10 @@ class _State:
 
     def reset(self):
         self.function = "VOLT:DC"
+        self.range: float | None = None     # None = autorange
+        self.ac_digits = 5
         self.nplc = 10.0
+        self.configured_at = time.monotonic()   # settling and drift start here
         self.samples = 1
         self.math = "NULL"
         self.math_on = False
@@ -41,11 +52,43 @@ MAX_READING_TIME = 10.0  # seconds; keeps extreme settings usable in the simulat
 _STATES: dict[str, _State] = {}
 _STATES_LOCK = threading.Lock()
 
+# Signals per port, changed by the demo dialog (also while measuring).
+_SIGNALS: dict[str, DemoSignal] = default_signals()
+
+# Resolution of a DC reading as a fraction of the range, by integration time
+# (User's Guide, chapter 8: "Resolution").
+_DC_RESOLUTION = ((0.02, 1e-4), (0.2, 1e-5), (1, 3e-6), (10, 1e-6), (100, 3e-7))
+
 _BASE_VALUES = {
     "VOLT:DC": 5.00213, "VOLT:AC": 0.70711, "CURR:DC": 0.0123456, "CURR:AC": 0.0213,
     "RES": 108.6446, "FRES": 108.6446, "FREQ": 1000.012, "PER": 0.000999988,
     "VOLT:DC:RAT": 0.4999876, "CONT": 0.35, "DIOD": 0.5873,
 }
+
+
+def set_signal(port: str, signal: DemoSignal) -> None:
+    """Change what the simulated instrument on ``port`` sees at its input."""
+    with _STATES_LOCK:
+        _SIGNALS[port] = signal
+
+
+def signal_for(port: str) -> DemoSignal | None:
+    with _STATES_LOCK:
+        return _SIGNALS.get(port)
+
+
+def _active_range(function: str, fixed: float | None, value: float) -> float | None:
+    """Range a reading is taken in; None for functions without ranges."""
+    if function == "CONT":
+        return 1000.0
+    if function == "DIOD":
+        return 1.0
+    if function in ("FREQ", "PER", "VOLT:DC:RAT"):
+        return None
+    if fixed is not None:
+        return fixed
+    ranges = function_ranges(function)
+    return next((r for r in ranges if abs(value) <= r * 1.2), ranges[-1])
 
 
 class _FakeSerial:
@@ -119,15 +162,50 @@ class _FakeSerial:
         ready = max([time.monotonic() + delay] + [at for at, _ in self._pending])
         self._pending.append((ready, f"{text}\r\n".encode("ascii")))
 
-    def _value(self) -> float:
+    def _input_value(self) -> float:
+        """The signal at the input (base unit), before range and resolution."""
         s = self.state
+        signal = signal_for(s.port)
+        if signal is not None and signal.function == s.function:
+            return signal.value(time.monotonic() - s.configured_at, self._random)
         base = _BASE_VALUES.get(s.function, 1.0)
         t = time.monotonic() - self._t0
-        drift = 1 + 2e-5 * math.sin(t / 20.0)
-        noise = self._random.gauss(0, 1) * 2e-6 * (10 / max(s.nplc, 0.02)) ** 0.5
-        value = base * drift * (1 + noise)
         if s.function == "CONT" and self._random.random() < 0.3:
-            value = 9.9e37
+            return OVERLOAD_VALUE
+        return base * (1 + 2e-5 * math.sin(t / 20.0))
+
+    def _measured(self, value: float) -> float:
+        """Range, instrument noise and resolution, as the instrument would report it."""
+        s = self.state
+        if abs(value) >= OVERLOAD_VALUE:
+            return OVERLOAD_VALUE
+        rng = _active_range(s.function, s.range, value)
+        kind = "dc" if s.function in ("VOLT:DC", "CURR:DC", "RES", "FRES", "VOLT:DC:RAT") \
+            else "ac" if s.function in ("VOLT:AC", "CURR:AC") else "other"
+        if rng is not None and abs(value) > rng * 1.2:
+            return OVERLOAD_VALUE
+        # Instrument noise: about one count of 6½ digits (1 ppm of the range) at 10 NPLC,
+        # more when integrating shorter (manual, chapter 8); AC and frequency a little noisier.
+        if kind == "dc":
+            scale = (rng if rng is not None else max(abs(value), 1e-6)) * 1e-6
+            value += self._random.gauss(0, 1) * scale * (10 / max(s.nplc, 0.02)) ** 0.5
+        else:
+            value += self._random.gauss(0, 1) * max(abs(value), 1e-6) * 2e-6
+        step = None
+        if rng is not None and kind == "dc":
+            step = rng * next((r for n, r in _DC_RESOLUTION if s.nplc <= n * 1.0001),
+                              _DC_RESOLUTION[-1][1])
+        elif rng is not None and kind == "ac":
+            step = rng * 10.0 ** (-s.ac_digits)
+        if step:
+            value = round(value / step) * step
+        return value
+
+    def _value(self) -> float:
+        s = self.state
+        value = self._measured(self._input_value())
+        if value >= OVERLOAD_VALUE:
+            return value
         if s.math_on and s.math == "NULL":
             if s.null_offset is None:
                 s.null_offset = value
@@ -174,11 +252,28 @@ class _FakeSerial:
         elif upper == "*TST?":
             self._reply("+0", delay=0.5)
         elif upper.startswith("CONF:"):
-            body = upper[5:].split(" ", 1)[0]
+            body, _, args = upper[5:].partition(" ")
             s.function = body if body in _BASE_VALUES else s.function
+            parts = [part.strip() for part in args.split(",")] if args.strip() else []
+            s.range = None
+            if parts and parts[0] not in ("DEF", "MIN", "MAX", "AUTO"):
+                s.range = float(parts[0])
+            if len(parts) > 1:
+                keyword = {"MAX": 4, "DEF": 5, "MIN": 6}
+                if parts[1] in keyword:
+                    s.ac_digits = keyword[parts[1]]
+                elif s.range:
+                    s.ac_digits = max(4, min(6, round(-math.log10(float(parts[1]) / s.range))))
+            s.configured_at = time.monotonic()
             s.math_on = False
             s.null_offset = None
             s.stats = []
+        elif ":RANG:AUTO " in upper:
+            if upper.endswith("ON") and not upper.startswith(("FREQ:", "PER:")):
+                s.range = None
+        elif ":RANG " in upper:
+            if not upper.startswith(("FREQ:", "PER:")):   # frequency: input voltage range
+                s.range = float(upper.rsplit(" ", 1)[1])
         elif upper.endswith(":NPLC") or ":NPLC " in upper:
             s.nplc = float(upper.rsplit(" ", 1)[1])
         elif upper.startswith("SAMP:COUN "):
@@ -222,7 +317,7 @@ class SimulatedHP34401A(HP34401A):
         with _STATES_LOCK:
             if port not in _STATES:
                 count = 253 if port.endswith("1") else 219
-                _STATES[port] = _State(message, count)
+                _STATES[port] = _State(port, message, count)
             self._state = _STATES[port]
 
     def _open_serial(self):
@@ -234,7 +329,7 @@ class SimulatedHP34401A(HP34401A):
             self.connection.reset_input_buffer()
 
 
-SIMULATED = [("SIM-1", "DMM-1"), ("SIM-2", "DMM-2")]
+SIMULATED = [("SIM-1", "Demo-1"), ("SIM-2", "Demo-2")]
 
 
 def simulated_devices() -> list[DeviceInfo]:

@@ -29,6 +29,12 @@ STATUS_TEXT = {"OK": N_("OK"), "OVERLOAD": N_("OVERLOAD"), "LOW": N_("BELOW LIMI
                "HIGH": N_("ABOVE LIMIT"), "TIMEOUT": N_("TIMEOUT"), "ERROR": N_("ERROR")}
 
 
+# Marks every file of a measurement taken in demo mode (simulated instruments).
+DEMO_MARK = N_("*** DEMO – SIMULATED READINGS, NOT A REAL MEASUREMENT ***")
+DEMO_FILE_PREFIX = "DEMO_"
+DEMO_MODE_VALUE = "DEMO"
+
+
 def status_text(status: str) -> str:
     return tr(STATUS_TEXT.get(status, status))
 
@@ -86,6 +92,7 @@ class MeasurementRecord:
     goal: str = ""
     operator: str = ""
     live: bool = False           # recorded in live mode
+    demo: bool = False           # simulated instruments (demo mode): marked in every file
 
     def rows(self):
         """All readings of all devices, ordered by step and time."""
@@ -107,6 +114,8 @@ def columns(record: MeasurementRecord) -> list[str]:
     # Appended at the end so the earlier columns keep their position; absent if not entered.
     if record.ambient_temperature is not None:
         cols.append(tr("Ambient temperature (°C)"))
+    if record.demo:   # only in demo mode, so files of real measurements stay unchanged
+        cols.append(tr("Mode"))
     return cols
 
 
@@ -135,6 +144,8 @@ def reading_row(record: MeasurementRecord, rec: DeviceRecord, r: Reading,
     row += [status_text(r.status), r.raw]
     if record.ambient_temperature is not None:
         row.append(_plain(record.ambient_temperature, decimal))
+    if record.demo:
+        row.append(DEMO_MODE_VALUE)
     return row
 
 
@@ -270,6 +281,8 @@ def write_txt(record: MeasurementRecord, path: Path) -> None:
     out = io.StringIO()
     line = "=" * 92
     out.write(f"{line}\n{APP_NAME} {__version__} – {tr('Measurement report')}\n{line}\n")
+    if record.demo:
+        out.write(f"{tr(DEMO_MARK)}\n{line}\n")
     for label, value in ((tr("Measurement:"), record.title),
                          (tr("Name / department:"), record.operator),
                          (tr("Test object:"), record.test_object),
@@ -355,6 +368,8 @@ def write_txt(record: MeasurementRecord, path: Path) -> None:
                        if r.derived is not None else "")
             text += f"  {derived:>14}"
         out.write(text + f"  {status_text(r.status)}\n")
+    if record.demo:
+        out.write(f"{line}\n{tr(DEMO_MARK)}\n")
     Path(path).write_text(out.getvalue(), encoding="utf-8")
 
 
@@ -433,6 +448,8 @@ def write_report(record: MeasurementRecord, path: Path, csv_name: str = "") -> N
     date = f"{record.started_at:%d.%m.%Y}" if record.started_at else ""
     gap = REPORT_WIDTH - len(title) - len(date)
     out.write(f"{title}{' ' * max(gap, 2)}{date}\n{line}\n")
+    if record.demo:
+        out.write(f"{tr(DEMO_MARK)}\n\n")
     if record.operator:
         out.write(f"{tr('Name / department:'):<23}{record.operator}\n")
     out.write(f"{tr('Date:'):<23}{_period_text(record)}\n")
@@ -521,6 +538,8 @@ def write_report(record: MeasurementRecord, path: Path, csv_name: str = "") -> N
         out.write("\n")
     if csv_name:
         out.write(f"  {tr('Single readings:')} {csv_name}\n")
+    if record.demo:
+        out.write(f"\n{tr(DEMO_MARK)}\n")
     out.write(f"{line}\n{APP_NAME} {__version__}\n")
     Path(path).write_text(out.getvalue(), encoding="utf-8")
 

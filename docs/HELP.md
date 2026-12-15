@@ -14,6 +14,7 @@ The same help as in the program (**? Help** or **F1**). [Deutsche Version](HILFE
 - [Trigger & averaging](#trigger--averaging)
 - [Measurement & series (loop)](#measurement--measurement-series-loop)
 - [Live mode](#live-mode)
+- [Demo mode](#demo-mode)
 - [Test profiles](#test-profiles)
 - [Report & files](#report--files)
 - [Instrument ID & advanced](#instrument-id--advanced-settings-)
@@ -36,6 +37,7 @@ name / department and the storage folder.</li>
 <li>After the measurement, the readings (CSV) and the report (TXT) are saved automatically in the
 storage folder. <b>Export</b> saves copies, the detailed report and the chart.</li>
 </ol>
+<p>Without instruments: switch on <b>Demo</b> in the header (see <i>Demo mode</i>).</p>
 <p>Shortcuts: <b>F1</b> help, <b>F5</b> scan for instruments, <b>Enter</b> measure the next step of
 a series.</p>
 
@@ -330,6 +332,51 @@ measurement uses them.</li>
 panel.</li>
 </ul>
 
+## Demo mode
+
+<p>The <b>Demo</b> switch in the header replaces the real instruments with two simulated
+multimeters <b>Demo-1</b> and <b>Demo-2</b>. Everything works as with real instruments – settings,
+measurement plan, series, live mode, test profiles, report – so a measurement can be tried out
+and set up without hardware. No restart is needed; the instruments are scanned again. The switch
+is locked during a measurement and in live mode. The program always starts with real instruments
+(<code>--simulate</code> starts in demo mode).</p>
+<h3>Demo signals</h3>
+<p><i>Demo signals …</i> (next to the switch) sets what each simulated instrument sees at its
+input. Changes take effect at once, also during a measurement.</p>
+<table border="1" cellspacing="0" cellpadding="5">
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td>Measured quantity, unit</td><td>any function of the 34401A, e.g. 4.7 kΩ or 250 mV. When
+the instrument measures another function, it shows fixed example values.</td></tr>
+<tr><td>Nominal value</td><td>the value the signal settles to</td></tr>
+<tr><td>Noise</td><td>standard deviation of the signal, in the chosen unit – the readings
+“wobble”</td></tr>
+<tr><td>Drift per minute</td><td>slow change, e.g. warming up</td></tr>
+<tr><td>Settling</td><td>start value and time constant τ: the signal approaches the nominal value
+(after about 5 τ it is there). Starts again with every measurement and every step of a
+series.</td></tr>
+<tr><td>Case</td><td><i>Overload</i> (the instrument reports OVERLOAD) or <i>open input</i>
+(nothing connected: resistance → overload, voltage → noise around 0)</td></tr>
+</table>
+<p>The simulated instrument adds what the real one does: its own noise (smaller with more NPLC),
+the range (a fixed range overloads above 120 %, autorange picks the range) and the resolution of
+the integration time. So range, digits/NPLC, “measure until stable” and limits can be tested
+realistically – e.g. a settling time of 5 s shows whether the stability criterion waits long
+enough.</p>
+<p>The signals are stored separately from the test profiles (<code>demo/demo.json</code> in the
+data folder): a profile set up in demo mode works unchanged with real instruments.</p>
+<h3>Marking</h3>
+<p>A demo measurement can never pass for a real one:</p>
+<ul>
+<li>a magenta bar below the header and <i>[DEMO]</i> in the window title;</li>
+<li>readings in magenta with a slanted <b>DEMO</b> stamp – in the readout tiles and in live mode;
+“DEMO” in every chart, also in the PNG;</li>
+<li>files start with <code>DEMO_</code> and are saved in a temporary folder
+(<code>HPMulti-Tool-Demo</code> in the system's temp folder), never in the storage folder;</li>
+<li>the CSV gets a last column <i>Mode</i> = DEMO; the report says
+<i>*** DEMO – SIMULATED READINGS, NOT A REAL MEASUREMENT ***</i> at the top and the
+bottom.</li>
+</ul>
+
 ## Test profiles
 
 <p>A test profile stores a complete setup under a name: mode, duration, interval, object list,
@@ -413,6 +460,7 @@ instrument.</li>
 (<code>sudo apt install libxcb-cursor0</code>).</li>
 <li><b>Windows warns about the executable</b> (SmartScreen “Windows protected your PC”): the file is
 not signed. <i>More info › Run anyway</i> starts it.</li>
-<li><b>Trying it without instruments</b>: start with <code>--simulate</code> – two simulated
-multimeters DMM-1 and DMM-2 answer like real ones.</li>
+<li><b>Trying it without instruments</b>: switch on <b>Demo</b> in the header (or start with
+<code>--simulate</code>) – two simulated multimeters Demo-1 and Demo-2 answer like real ones; see
+<i>Demo mode</i>.</li>
 </ul>

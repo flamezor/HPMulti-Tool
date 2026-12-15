@@ -48,6 +48,32 @@ def add_limit_lines(item, config: DeviceConfig, theme: str) -> None:
         item.addLine(y=value, pen=pg.mkPen(THEMES[theme]["danger"], width=1, style=Qt.DotLine))
 
 
+def add_demo_watermark(item, theme: str) -> pg.TextItem:
+    """Slanted "DEMO" in the middle of a plot of a simulated instrument (also in the PNG).
+
+    The text is a child of the view box itself, not of its data, so it stays in the middle
+    while the curve scrolls and zooms.
+    """
+    color = QColor(THEMES[theme]["demo"])
+    color.setAlpha(70)
+    text = pg.TextItem("DEMO", color=color, anchor=(0.5, 0.5), angle=12)
+    font = text.textItem.font()
+    font.setBold(True)
+    font.setPointSize(34)
+    text.setFont(font)
+    view = item.getViewBox()
+    text.setParentItem(view)
+    text.setZValue(-1)
+
+    def center():
+        rect = view.boundingRect()
+        text.setPos(rect.center())
+
+    view.sigResized.connect(center)
+    center()
+    return text
+
+
 def render_png(widget: pg.GraphicsLayoutWidget, path: str, theme: str, ratio: float = 2.0) -> bool:
     """Save the visible chart as PNG, rendered at ``ratio`` times the screen resolution."""
     image = QImage(int(widget.width() * ratio), int(widget.height() * ratio),

@@ -12,7 +12,7 @@ from ..export import DeviceRecord, confidence_text, quantity_text, status_text
 from ..functions import CONV_NONE, MATH_LIMIT, DeviceConfig, format_reading, format_value
 from ..i18n import N_, localize_number, tr
 from ..instrument import DeviceInfo
-from .widgets import muted
+from .widgets import ValueLabel, muted
 
 WARN_COLOR, FAIL_COLOR = "#fbbf24", "#f87171"
 NBSP = " "
@@ -39,7 +39,7 @@ class ReadoutTile(QFrame):
         self.status = muted("", wrap=False)
         top.addWidget(self.status)
         layout.addLayout(top)
-        self.value = QLabel("—")
+        self.value = ValueLabel("—", demo=info.simulated)
         self.value.setObjectName("ReadoutValue")
         self.value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         layout.addWidget(self.value)

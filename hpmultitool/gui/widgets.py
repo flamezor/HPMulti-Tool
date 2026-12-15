@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, QRunnable, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QRectF, QRunnable, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSpinBox, QApplication, QComboBox,
                                QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget)
+
+from ..i18n import tr
 
 
 class WheelGuard(QObject):
@@ -115,6 +118,54 @@ class DataCombo(QComboBox):
                 self.setCurrentIndex(index)
                 return True
         return False
+
+
+class ValueLabel(QLabel):
+    """Large reading display. With ``demo`` the digits are shown in the demo colour and a
+    slanted "DEMO" lies across them, so a simulated reading cannot pass for a real one."""
+
+    def __init__(self, text: str = "", demo: bool = False, parent=None):
+        super().__init__(text, parent)
+        self.demo = demo
+        if demo:
+            self.setProperty("demo", True)
+            self.setToolTip(tr("Demo mode: simulated reading"))
+
+    def paintEvent(self, event):  # noqa: N802 - Qt naming
+        super().paintEvent(event)
+        if not self.demo:
+            return
+        # A slanted stamp: left of the (right-aligned) digits where there is room,
+        # otherwise across them, more transparent so the digits stay readable.
+        margins = self.contentsMargins()
+        text_width = min(self.fontMetrics().horizontalAdvance(self.text()),
+                         self.width() - margins.left() - margins.right())
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        color = QColor(self.palette().color(self.foregroundRole()))
+        font = QFont(self.font())
+        font.setBold(True)
+        font.setPixelSize(max(10, int(self.height() * 0.42)))
+        font.setLetterSpacing(QFont.PercentageSpacing, 125)
+        painter.setFont(font)
+        metrics = painter.fontMetrics()
+        box_w = metrics.horizontalAdvance("DEMO") + metrics.height() * 0.6
+        box_h = metrics.height() * 1.05
+        free = self.width() - margins.right() - text_width - margins.left()
+        if free >= box_w * 1.15:
+            center_x = margins.left() + free / 2
+            color.setAlpha(200)
+        else:
+            center_x = self.width() - margins.right() - text_width / 2
+            color.setAlpha(90)
+        painter.translate(center_x, self.height() / 2)
+        painter.rotate(-10)
+        box = QRectF(-box_w / 2, -box_h / 2, box_w, box_h)
+        painter.setPen(QPen(color, max(2.0, metrics.height() / 12)))
+        painter.setBrush(Qt.NoBrush)
+        painter.drawRoundedRect(box, box_h / 6, box_h / 6)
+        painter.drawText(box, Qt.AlignCenter, "DEMO")
+        painter.end()
 
 
 class StatusDot(QLabel):

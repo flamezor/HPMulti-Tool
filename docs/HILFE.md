@@ -14,6 +14,7 @@ Dieselbe Hilfe wie im Programm (**? Hilfe** oder **F1**). [English version](HELP
 - [Trigger & Mittelung](#trigger--mittelung)
 - [Messablauf & Messreihe (Loop)](#messablauf--messreihe-loop)
 - [Live-Modus](#live-modus)
+- [Demo-Modus](#demo-modus)
 - [Prüfprofile](#prüfprofile)
 - [Protokoll & Dateien](#protokoll--dateien)
 - [Gerätekennung & Erweitert](#gerätekennung--erweiterte-einstellungen-)
@@ -36,6 +37,7 @@ Name / Abteilung und der Ablageordner.</li>
 <li>Nach der Messung werden Messwerte (CSV) und Protokoll (TXT) automatisch im Ablageordner
 gespeichert. <b>Export</b> speichert Kopien, das ausführliche Protokoll und das Diagramm.</li>
 </ol>
+<p>Ohne Geräte: in der Kopfzeile <b>Demo</b> einschalten (siehe <i>Demo-Modus</i>).</p>
 <p>Tastenkürzel: <b>F1</b> Hilfe, <b>F5</b> Geräte suchen, <b>Enter</b> nächsten Schritt einer
 Messreihe messen.</p>
 
@@ -345,6 +347,51 @@ nutzt sie also.</li>
 <li><i>Live beenden</i> (oder zurück zu Messung) gibt die Geräte an die Frontplatte zurück.</li>
 </ul>
 
+## Demo-Modus
+
+<p>Der Schalter <b>Demo</b> in der Kopfzeile ersetzt die echten Geräte durch zwei simulierte
+Multimeter <b>Demo-1</b> und <b>Demo-2</b>. Alles funktioniert wie mit echten Geräten –
+Einstellungen, Messablauf, Messreihe, Live-Modus, Prüfprofile, Protokoll –, so lässt sich eine
+Messung ohne Hardware ausprobieren und einrichten. Ein Neustart ist nicht nötig; die Geräte
+werden neu gesucht. Während einer Messung und im Live-Modus ist der Schalter gesperrt. Das
+Programm startet immer mit echten Geräten (<code>--simulate</code> startet im Demo-Modus).</p>
+<h3>Demo-Signale</h3>
+<p><i>Demo-Signale …</i> (neben dem Schalter) legt fest, was jedes simulierte Gerät an seinem
+Eingang sieht. Änderungen wirken sofort, auch während einer Messung.</p>
+<table border="1" cellspacing="0" cellpadding="5">
+<tr><th>Einstellung</th><th>Bedeutung</th></tr>
+<tr><td>Messgröße, Einheit</td><td>jede Funktion des 34401A, z. B. 4,7 kΩ oder 250 mV. Misst das
+Gerät eine andere Funktion, zeigt es feste Beispielwerte.</td></tr>
+<tr><td>Nennwert</td><td>der Wert, auf den sich das Signal einstellt</td></tr>
+<tr><td>Rauschen</td><td>Standardabweichung des Signals in der gewählten Einheit – die Messwerte
+„wackeln“</td></tr>
+<tr><td>Drift pro Minute</td><td>langsame Änderung, z. B. Erwärmung</td></tr>
+<tr><td>Einschwingen</td><td>Startwert und Zeitkonstante τ: das Signal nähert sich dem Nennwert
+(nach etwa 5 τ ist es dort). Beginnt bei jeder Messung und jedem Schritt einer Messreihe
+neu.</td></tr>
+<tr><td>Fall</td><td><i>Überlast</i> (das Gerät meldet OVERLOAD) oder <i>offener Eingang</i>
+(nichts angeschlossen: Widerstand → Überlast, Spannung → Rauschen um 0)</td></tr>
+</table>
+<p>Das simulierte Gerät ergänzt, was das echte auch tut: eigenes Rauschen (kleiner mit mehr NPLC),
+den Messbereich (ein fester Bereich läuft über 120 % über, Autorange wählt den Bereich) und die
+Auflösung der Integrationszeit. So lassen sich Bereich, Digits/NPLC, „Messen bis stabil“ und
+Grenzwerte realistisch testen – z. B. zeigt eine Einschwingzeit von 5 s, ob das
+Stabilitätskriterium lange genug wartet.</p>
+<p>Die Signale werden getrennt von den Prüfprofilen gespeichert (<code>demo/demo.json</code> im
+Datenordner): Ein im Demo-Modus eingerichtetes Profil funktioniert unverändert mit echten
+Geräten.</p>
+<h3>Kennzeichnung</h3>
+<p>Eine Demo-Messung kann nie als echte Messung durchgehen:</p>
+<ul>
+<li>ein magentafarbener Balken unter der Kopfzeile und <i>[DEMO]</i> im Fenstertitel;</li>
+<li>Messwerte in Magenta mit schrägem <b>DEMO</b>-Stempel – in den Anzeigekacheln und im
+Live-Modus; „DEMO“ in jedem Diagramm, auch im PNG;</li>
+<li>Dateien beginnen mit <code>DEMO_</code> und landen in einem temporären Ordner
+(<code>HPMulti-Tool-Demo</code> im Temp-Ordner des Systems), nie im Ablageordner;</li>
+<li>die CSV bekommt als letzte Spalte <i>Betriebsart</i> = DEMO; im Protokoll steht oben und
+unten <i>*** DEMO – SIMULIERTE MESSWERTE, KEINE ECHTE MESSUNG ***</i>.</li>
+</ul>
+
 ## Prüfprofile
 
 <p>Ein Prüfprofil speichert eine komplette Einrichtung unter einem Namen: Betriebsart, Dauer,
@@ -434,6 +481,7 @@ machen; auf X11-Desktops braucht Qt <code>libxcb-cursor0</code>
 <li><b>Windows warnt vor der Programmdatei</b> (SmartScreen „Der Computer wurde durch Windows
 geschützt“): die Datei ist nicht signiert. <i>Weitere Informationen › Trotzdem ausführen</i>
 startet sie.</li>
-<li><b>Ohne Geräte ausprobieren</b>: mit <code>--simulate</code> starten – zwei simulierte
-Multimeter DMM-1 und DMM-2 antworten wie echte.</li>
+<li><b>Ohne Geräte ausprobieren</b>: in der Kopfzeile <b>Demo</b> einschalten (oder mit
+<code>--simulate</code> starten) – zwei simulierte Multimeter Demo-1 und Demo-2 antworten wie
+echte; siehe <i>Demo-Modus</i>.</li>
 </ul>

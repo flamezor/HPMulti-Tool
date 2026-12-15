@@ -50,7 +50,9 @@ class StabilityTests(unittest.TestCase):
         self.assertLess(len(readings), 50)  # stopped early, not after 10 s
 
     def test_unstable_reported(self):
-        events = self._run(Stability(5, 0.0, False), 0.5)  # zero spread is impossible
+        # A negative spread is impossible (zero is not: at 4½ digits a steady signal gives
+        # identical readings, as on the real instrument).
+        events = self._run(Stability(5, -1.0, False), 0.5)
         self.assertEqual(sorted(e.slot for e in events if e.kind == "unstable"), [0, 1])
 
     def test_settings_of_removed_features_are_ignored(self):

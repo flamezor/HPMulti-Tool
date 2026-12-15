@@ -230,7 +230,11 @@ class ReportCardTests(unittest.TestCase):
 
 
 class StorageFolderTests(unittest.TestCase):
-    """End to end with the simulator: CSV and report land together in the storage folder."""
+    """End to end with the simulator: CSV and report land together in the storage folder.
+
+    The window runs in normal mode with simulated instruments handed in, so the storage folder
+    is used (in demo mode the files go to a temporary folder, see test_demo.py).
+    """
 
     @classmethod
     def setUpClass(cls):
@@ -254,7 +258,8 @@ class StorageFolderTests(unittest.TestCase):
         self.assertTrue(condition())
 
     def measure(self, folder, title="Reel 7 / core test"):
-        window = self.mw.MainWindow(simulate=True)
+        from hpmultitool.simulator import simulated_devices
+        window = self.mw.MainWindow(simulate=False, devices=simulated_devices())
         try:
             self.wait(lambda: len(window.rows) == 2)
             card = window.report_card
@@ -283,7 +288,8 @@ class StorageFolderTests(unittest.TestCase):
         self.assertIn("GOAL\n  Symmetry?", report)
         self.assertIn(f"Single readings: {files[0].name}", report)
         header = read_csv(files[0], ";")[0]     # default CSV format: German
-        self.assertEqual(header[-1], "Ambient temperature (°C)")
+        # simulated instruments: the demo column comes last, after the temperature
+        self.assertEqual(header[-2:], ["Ambient temperature (°C)", "Mode"])
 
     def test_unusable_folder_falls_back_to_the_autosave_folder(self):
         blocker = Path(_TMP) / "not-a-folder"
