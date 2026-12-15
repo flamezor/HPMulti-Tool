@@ -677,4 +677,70 @@ DE = {
         'Beliebiger Text kann eingetippt werden; er wird beim Start einer Messung in diese '
         'Liste aufgenommen. Falsche Einträge hier löschen.',
     'The selection lists could not be saved.': 'Die Auswahllisten konnten nicht gespeichert werden.',
+
+    # ------------------------------------------------------------------ workspaces (v0.1.5)
+    'Incoming goods': 'Wareneingang',
+    'QA': 'QS',
+    'Expert': 'Experte',
+    'Workspace:': 'Arbeitsbereich:',
+    'Workspace: {name}': 'Arbeitsbereich: {name}',
+    'Workspace "{name}":': 'Arbeitsbereich „{name}“:',
+    'Workspace: which parts of the window are shown and which report fields are required':
+        'Arbeitsbereich: welche Teile des Fensters angezeigt werden und welche Protokollfelder '
+        'Pflicht sind',
+    'Edit workspaces …': 'Arbeitsbereiche bearbeiten …',
+    'Edit workspaces': 'Arbeitsbereiche bearbeiten',
+    'The workspace can be changed after the measurement.':
+        'Der Arbeitsbereich kann nach der Messung gewechselt werden.',
+    'Please fill in the required fields (card Report): {fields}.':
+        'Bitte die Pflichtfelder ausfüllen (Karte Protokoll): {fields}.',
+    'Please load a test profile first (card Test profile).':
+        'Bitte zuerst ein Prüfprofil laden (Karte Prüfprofil).',
+    'The workspaces could not be saved: {error}':
+        'Die Arbeitsbereiche konnten nicht gespeichert werden: {error}',
+    'Required in this workspace': 'In diesem Arbeitsbereich Pflicht',
+    'The ID can only be changed in the workspace "Expert".':
+        'Die Kennung lässt sich nur im Arbeitsbereich „Experte“ ändern.',
+    'A profile named "{name}" already exists. Please choose a new name – profiles can only be '
+    'overwritten in the workspace "Expert".':
+        'Ein Profil „{name}“ gibt es schon. Bitte einen neuen Namen wählen – überschreiben lassen '
+        'sich Profile nur im Arbeitsbereich „Experte“.',
+    'New': 'Neu',
+    'New workspace: everything shown, nothing required':
+        'Neuer Arbeitsbereich: alles angezeigt, nichts Pflicht',
+    'Copy': 'Kopieren',
+    'New workspace as a copy of the selected one':
+        'Neuer Arbeitsbereich als Kopie des ausgewählten',
+    'The workspace "Expert" always shows everything and asks for nothing. Only here can '
+    'workspaces and selection lists be edited, test profiles be overwritten or deleted, the '
+    'instrument ID be changed and the demo mode be switched.':
+        'Der Arbeitsbereich „Experte“ zeigt immer alles und verlangt nichts. Nur hier lassen sich '
+        'Arbeitsbereiche und Auswahllisten bearbeiten, Prüfprofile überschreiben oder löschen, '
+        'die Gerätekennung ändern und der Demo-Modus schalten.',
+    'Restore delivered settings': 'Auslieferungszustand wiederherstellen',
+    'A test profile must be loaded before the start':
+        'Vor dem Start muss ein Prüfprofil geladen sein',
+    'Copy of {name}': 'Kopie von {name}',
+    'New workspace': 'Neuer Arbeitsbereich',
+    'Name': 'Name',
+    'Shown': 'Angezeigt',
+    'Hidden only means not offered: settings from a test profile still apply.':
+        'Ausgeblendet heißt nur „nicht angeboten“: Einstellungen aus einem Prüfprofil gelten '
+        'weiter.',
+    'Report fields': 'Protokollfelder',
+    'Field': 'Feld',
+    'In this workspace': 'In diesem Arbeitsbereich',
+    'Default value': 'Vorbelegung',
+    'Required fields must be filled in before a measurement or a live recording starts. Default '
+    'values are set when the workspace is chosen.':
+        'Pflichtfelder müssen vor dem Start einer Messung oder Live-Aufnahme ausgefüllt sein. '
+        'Vorbelegungen werden beim Wählen des Arbeitsbereichs eingetragen.',
+    'Card "Test profile"': 'Karte „Prüfprofil“',
+    'Card "Export"': 'Karte „Export“',
+    'Live page': 'Live-Seite',
+    'Tab "Table"': 'Reiter „Tabelle“',
+    'Tab "Overview"': 'Reiter „Übersicht“',
+    'Tab "Log"': 'Reiter „Protokoll“ (Meldungen)',
+    'hidden': 'ausgeblendet',
+    'required': 'Pflicht',
 }

@@ -1,4 +1,5 @@
-"""Header bar: title, page switch (Measurement | Live), demo mode, language, help and theme."""
+"""Header bar: title, page switch (Measurement | Live), workspace, demo mode, language, help
+and theme."""
 
 from __future__ import annotations
 
@@ -20,10 +21,14 @@ class HeaderBar(QFrame):
     help_requested = Signal()
     demo_toggled = Signal(bool)
     demo_signals_requested = Signal()
+    workspace_selected = Signal(str)
+    workspaces_edit_requested = Signal()
 
     def __init__(self, demo: bool):
         super().__init__()
         self.setObjectName("Header")
+        self._demo = demo
+        self._expert = True
         layout = QHBoxLayout(self)
         layout.setContentsMargins(18, 10, 18, 10)
         icon = QLabel()
@@ -51,6 +56,19 @@ class HeaderBar(QFrame):
             layout.addWidget(button)
             self.page_buttons.append(button)
         layout.addStretch(1)
+        # Workspace: what is shown and asked for (incoming goods, QA, development, expert).
+        self.workspace_combo = DataCombo()
+        self.workspace_combo.setMinimumContentsLength(14)
+        self.workspace_combo.setToolTip(tr("Workspace: which parts of the window are shown and "
+                                           "which report fields are required"))
+        self.workspace_combo.currentIndexChanged.connect(self._workspace_changed)
+        layout.addWidget(self.workspace_combo)
+        self.workspaces_button = QToolButton()
+        self.workspaces_button.setText("✎")
+        self.workspaces_button.setToolTip(tr("Edit workspaces …"))
+        self.workspaces_button.clicked.connect(self.workspaces_edit_requested)
+        layout.addWidget(self.workspaces_button)
+        layout.addSpacing(8)
         # Demo mode: simulated instruments with adjustable signals.
         self.demo_signals_button = QToolButton()
         self.demo_signals_button.setText(tr("Demo signals …"))
@@ -87,10 +105,37 @@ class HeaderBar(QFrame):
 
     def set_demo(self, demo: bool):
         """Show the demo state without emitting demo_toggled."""
+        self._demo = demo
         self.demo_button.blockSignals(True)
         self.demo_button.setChecked(demo)
         self.demo_button.blockSignals(False)
-        self.demo_signals_button.setVisible(demo)
+        self._show_expert_parts()
+
+    def set_workspaces(self, items, current: str):
+        """items = [(key, name)]; shows ``current`` without emitting workspace_selected."""
+        self.workspace_combo.blockSignals(True)
+        self.workspace_combo.set_items(items, current)
+        self.workspace_combo.blockSignals(False)
+
+    def set_workspace(self, key: str, expert: bool, live_page: bool):
+        """Expert only: workspace editor and demo switch. ``live_page``: show the page switch."""
+        self.workspace_combo.blockSignals(True)
+        self.workspace_combo.select_data(key)
+        self.workspace_combo.blockSignals(False)
+        self._expert = expert
+        for button in self.page_buttons:
+            button.setVisible(live_page)
+        self._show_expert_parts()
+
+    def _show_expert_parts(self):
+        self.workspaces_button.setVisible(self._expert)
+        self.demo_button.setVisible(self._expert)
+        self.demo_signals_button.setVisible(self._expert and self._demo)
+
+    def _workspace_changed(self):
+        key = self.workspace_combo.currentData()
+        if key is not None:
+            self.workspace_selected.emit(key)
 
     def show_page(self, index: int):
         """Check the button of the page that is shown."""

@@ -14,6 +14,8 @@ from ..demo import demo_output_dir
 from ..export import PURPOSES
 from ..i18n import tr
 from ..paths import autosave_dir
+from ..workspaces import (DEFAULT_FIELDS, FIELD_LABELS, HIDDEN, INCOMING_FIELDS,
+                          REQUIRED)
 from .sidebar_cards import open_folder
 from .widgets import Card, ChoiceCombo, DataCombo, FormRow, section_label
 
@@ -35,36 +37,49 @@ class ReportCard(Card):
         self._settings = settings
         self._demo = False
         self._running = False
+        self._states: dict[str, str] = {}     # field key -> hidden / optional / required
+        self._lists_allowed = True
         self.lists = lists if lists is not None else ChoiceLists.load()
         self.title = QLineEdit()
         self.title.setPlaceholderText(tr("e.g. cable reel 196R226 – core symmetry"))
-        self.body.addWidget(FormRow(tr("Name of the measurement"), self.title))
+        self.rows = {}      # field key -> FormRow (for the workspace)
+        self.rows["title"] = FormRow(tr("Name of the measurement"), self.title)
+        self.body.addWidget(self.rows["title"])
         self.purpose = DataCombo()
         self.purpose.set_items([(key, tr(text)) for key, text in PURPOSES], "")
-        self.body.addWidget(FormRow(tr("Purpose of the measurement"), self.purpose))
+        self.rows["purpose"] = FormRow(tr("Purpose of the measurement"), self.purpose)
+        self.body.addWidget(self.rows["purpose"])
         self.goal = QLineEdit()
         self.goal.setPlaceholderText(tr("Which question should be answered?"))
-        self.body.addWidget(FormRow(tr("Goal / question"), self.goal))
+        self.rows["goal"] = FormRow(tr("Goal / question"), self.goal)
+        self.body.addWidget(self.rows["goal"])
         self.test_object = ChoiceCombo(tr("optional"))
-        self.body.addWidget(FormRow(tr("Test object / article"), self.test_object))
+        self.rows["test_object"] = FormRow(tr("Test object / article"), self.test_object)
+        self.body.addWidget(self.rows["test_object"])
         self.test_plan = ChoiceCombo()
-        self.body.addWidget(FormRow(tr("Test plan / instruction"), self.test_plan))
+        self.rows["test_plan"] = FormRow(tr("Test plan / instruction"), self.test_plan)
+        self.body.addWidget(self.rows["test_plan"])
 
-        self.body.addWidget(section_label(tr("Incoming inspection / QA")))
+        self.incoming_label = section_label(tr("Incoming inspection / QA"))
+        self.body.addWidget(self.incoming_label)
         self.supplier = ChoiceCombo()
-        self.body.addWidget(FormRow(tr("Supplier"), self.supplier))
+        self.rows["supplier"] = FormRow(tr("Supplier"), self.supplier)
+        self.body.addWidget(self.rows["supplier"])
         self.order_number = QLineEdit()
         self.order_number.setPlaceholderText(tr("optional"))
         self.batch = QLineEdit()
         self.batch.setPlaceholderText(tr("optional"))
         row = QHBoxLayout()
-        row.addWidget(FormRow(tr("Order / delivery note no."), self.order_number), 1)
-        row.addWidget(FormRow(tr("Batch / lot"), self.batch), 1)
+        self.rows["order_number"] = FormRow(tr("Order / delivery note no."), self.order_number)
+        self.rows["batch"] = FormRow(tr("Batch / lot"), self.batch)
+        row.addWidget(self.rows["order_number"], 1)
+        row.addWidget(self.rows["batch"], 1)
         self.body.addLayout(row)
 
         self.note = QLineEdit()
         self.note.setPlaceholderText(tr("Why is it measured? (optional)"))
-        self.body.addWidget(FormRow(tr("Notes"), self.note))
+        self.rows["note"] = FormRow(tr("Notes"), self.note)
+        self.body.addWidget(self.rows["note"])
         # Ambient temperature: typed in by hand, only written to the report and the CSV.
         self.temperature = QLineEdit()
         self.temperature.setPlaceholderText(tr("optional"))
@@ -72,8 +87,10 @@ class ReportCard(Card):
             QRegularExpression(r"-?\d{0,2}([.,]\d{0,2})?"), self.temperature))
         self.operator = ChoiceCombo(tr("optional"))
         row = QHBoxLayout()
-        row.addWidget(FormRow(tr("Ambient temp. (°C)"), self.temperature), 1)
-        row.addWidget(FormRow(tr("Name / department"), self.operator), 1)
+        self.rows["ambient_temperature"] = FormRow(tr("Ambient temp. (°C)"), self.temperature)
+        self.rows["operator"] = FormRow(tr("Name / department"), self.operator)
+        row.addWidget(self.rows["ambient_temperature"], 1)
+        row.addWidget(self.rows["operator"], 1)
         self.body.addLayout(row)
         self._migrate_operator(str(settings.value("report/operator", "") or "").strip())
         self.show_lists()
@@ -124,6 +141,7 @@ class ReportCard(Card):
         for key in LIST_FIELDS:
             getattr(self, key).set_choices(self.lists.items(key),
                                            self.lists.mode(key) == MODE_REMEMBER)
+            self._mark_placeholder(getattr(self, key), self._states.get(key) == REQUIRED)
 
     def remember_entries(self) -> bool:
         """Add the typed values of the remembering lists (at the start of a measurement)."""
@@ -136,6 +154,8 @@ class ReportCard(Card):
         return True
 
     def edit_lists(self):
+        if not self._lists_allowed:
+            return
         from .lists_dialog import ListsDialog
         dialog = ListsDialog(self.lists, parent=self)
         if dialog.exec():
@@ -196,7 +216,14 @@ class ReportCard(Card):
             return None
 
     def values(self) -> dict:
-        """The texts for a MeasurementRecord (keyword arguments)."""
+        """The texts for a MeasurementRecord (keyword arguments); hidden fields are empty."""
+        values = self._values()
+        for key, state in self._states.items():
+            if state == HIDDEN and key in values:
+                values[key] = None if key == "ambient_temperature" else ""
+        return values
+
+    def _values(self) -> dict:
         return {"title": self.title.text().strip(),
                 "purpose": self.purpose.currentData() or "",
                 "goal": self.goal.text().strip(),
@@ -228,8 +255,58 @@ class ReportCard(Card):
         self._running = running
         for widget in self.fields():
             widget.setEnabled(not running)
-        self.lists_button.setEnabled(not running)
+        self.lists_button.setEnabled(not running and self._lists_allowed)
         self.change_button.setEnabled(not running and not self._demo)
+
+    # ------------------------------------------------------------------ workspace
+    def apply_workspace(self, workspace, defaults: bool = True):
+        """Show, hide and mark the fields as the workspace says; set its default values.
+
+        Required fields get a "*" after the label. Only the workspace "Expert" can edit the
+        selection lists.
+        """
+        self._states = {key: workspace.state(key) for key in self.rows}
+        for key, row in self.rows.items():
+            state = self._states[key]
+            row.setVisible(state != HIDDEN)
+            label = tr(FIELD_LABELS[key])
+            row.label.setText(label + " *" if state == REQUIRED else label)
+            row.label.setToolTip(tr("Required in this workspace") if state == REQUIRED else "")
+            self._mark_placeholder(getattr(self, key), state == REQUIRED)
+        self.incoming_label.setVisible(any(self._states[key] != HIDDEN
+                                           for key in INCOMING_FIELDS))
+        self._lists_allowed = workspace.expert
+        self.lists_button.setVisible(workspace.expert)
+        if defaults:
+            if not self.purpose.select_data(workspace.default("purpose")):
+                self.purpose.select_data("")
+            for key in DEFAULT_FIELDS:
+                value = workspace.default(key)
+                if key != "purpose" and value:
+                    getattr(self, key).setText(value)
+
+    @staticmethod
+    def _mark_placeholder(widget, required: bool):
+        """"optional" in an empty field would contradict "*": say "required" instead."""
+        edit = widget if isinstance(widget, QLineEdit) else (
+            widget.lineEdit() if isinstance(widget, ChoiceCombo) and widget.isEditable() else None)
+        if edit is None:
+            return
+        if not edit.property("plain_placeholder"):
+            edit.setProperty("plain_placeholder", edit.placeholderText() or " ")
+        plain = edit.property("plain_placeholder").strip()
+        edit.setPlaceholderText(tr("required") if required and plain in ("", tr("optional"))
+                                else plain)
+
+    def missing_required(self) -> list[str]:
+        """Labels of the required fields that are empty."""
+        values = self._values()
+        missing = []
+        for key, state in self._states.items():
+            value = values.get(key)
+            if state == REQUIRED and (value is None or value == ""):
+                missing.append(tr(FIELD_LABELS[key]))
+        return missing
 
     def fields(self) -> tuple:
         return (self.title, self.purpose, self.goal, self.test_object, self.test_plan,

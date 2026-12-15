@@ -108,6 +108,7 @@ class MeasurementRecord:
     supplier: str = ""
     order_number: str = ""       # order or delivery note number
     batch: str = ""              # batch / lot
+    workspace: str = ""          # name of the workspace (incoming goods, QA, …)
     # unique ID of this measurement (UUID), written to the reports
     measurement_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     live: bool = False           # recorded in live mode
@@ -308,6 +309,7 @@ def write_txt(record: MeasurementRecord, path: Path) -> None:
     w = TXT_LABEL_WIDTH
     for label, value in ((tr("Measurement:"), record.title),
                          (tr("Measurement ID:"), record.measurement_id),
+                         (tr("Workspace:"), record.workspace),
                          (tr("Name / department:"), record.operator),
                          (tr("Purpose:"), purpose_text(record.purpose)),
                          (tr("Goal / question:"), record.goal),
@@ -482,7 +484,8 @@ def write_report(record: MeasurementRecord, path: Path, csv_name: str = "") -> N
     if record.operator:
         out.write(f"{tr('Name / department:'):<23}{record.operator}\n")
     out.write(f"{tr('Date:'):<23}{_period_text(record)}\n")
-    for label, value in ((tr("Purpose:"), purpose_text(record.purpose)),
+    for label, value in ((tr("Workspace:"), record.workspace),
+                         (tr("Purpose:"), purpose_text(record.purpose)),
                          (tr("Test plan:"), record.test_plan)):
         if value:
             out.write(f"{label:<{max(23, len(label) + 1)}}{value}\n")

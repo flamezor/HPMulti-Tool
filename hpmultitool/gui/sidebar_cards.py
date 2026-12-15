@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QCheckBox, QHBoxLayout, QInputDialog, QMessageBox
 from .. import APP_NAME
 from ..export import CSV_FORMATS
 from ..i18n import tr
-from ..profiles import delete_profile, list_profiles, load_profile, profile_dir
+from ..profiles import delete_profile, list_profiles, load_profile, profile_dir, profile_path
 from .device_list import DeviceRow
 from .widgets import Card, DataCombo, FormRow, hint, muted
 
@@ -74,6 +74,7 @@ class ProfileCard(Card):
         super().__init__(tr("Test profile"))
         self.current = ""
         self._idle = True
+        self.expert = True          # workspace "Expert": overwrite and delete profiles
         self.combo = DataCombo()
         self.state = muted("")
         row = QHBoxLayout()
@@ -119,14 +120,28 @@ class ProfileCard(Card):
         self.load_button.setEnabled(selected and self._idle)
         self.delete_button.setEnabled(selected and self._idle)
 
+    def set_expert(self, expert: bool):
+        """Outside the workspace "Expert" profiles cannot be overwritten or deleted."""
+        self.expert = expert
+        self.delete_button.setVisible(expert)
+
     def ask_name(self) -> str | None:
-        """Ask for the name to save under (confirming an overwrite); None = cancelled."""
+        """Ask for the name to save under (confirming an overwrite); None = cancelled.
+
+        Outside the workspace "Expert" an existing name is refused: only new profiles.
+        """
         name, ok = QInputDialog.getText(self, tr("Save test profile"), tr("Profile name:"),
-                                        text=self.current)
+                                        text="" if not self.expert else self.current)
         name = name.strip()
         if not ok or not name:
             return None
-        if any(existing.lower() == name.lower() for existing, _ in list_profiles()):
+        if profile_path(name).exists() or any(existing.lower() == name.lower()
+                                               for existing, _ in list_profiles()):
+            if not self.expert:
+                QMessageBox.information(self, APP_NAME, tr(
+                    "A profile named \"{name}\" already exists. Please choose a new name – "
+                    "profiles can only be overwritten in the workspace \"Expert\".", name=name))
+                return None
             if QMessageBox.question(self, APP_NAME, tr("Overwrite the profile \"{name}\"?",
                                                        name=name)) != QMessageBox.Yes:
                 return None
@@ -155,7 +170,7 @@ class ProfileCard(Card):
 
     def _delete_selected(self):
         path = self.combo.currentData()
-        if path is None:
+        if path is None or not self.expert:
             return
         name = self.combo.currentText()
         if QMessageBox.question(self, APP_NAME, tr("Delete the profile \"{name}\"?",

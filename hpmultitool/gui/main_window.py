@@ -39,6 +39,7 @@ from ..instrument import DeviceInfo, discover
 from ..paths import autosave_dir
 from ..profiles import assign_configs, save_profile
 from ..series import LoopState, build_loop_steps
+from ..workspaces import EXPERT, Workspace, Workspaces
 from .advanced_dialog import AdvancedDialog
 from .demo_dialog import DemoDialog
 from .device_list import DeviceRow
@@ -76,6 +77,9 @@ class MainWindow(QMainWindow):
             simulator.set_signal(port, signal)
         self.demo_dialog: DemoDialog | None = None
         self.settings = QSettings(APP_NAME, APP_NAME)
+        self.workspaces = Workspaces.load()
+        key = str(self.settings.value("ui/workspace", EXPERT) or EXPERT)
+        self.workspace_key = key if key in self.workspaces.keys() else EXPERT
         self.theme = self.settings.value("ui/theme", "dark")
         self.pool = QThreadPool.globalInstance()
         self._tasks = set()
@@ -86,6 +90,7 @@ class MainWindow(QMainWindow):
         self.resize(1600, 960)
         self._build()
         self._show_demo_state()
+        self.apply_workspace()
         self.apply_theme(self.theme)
         geometry = self.settings.value("ui/geometry")
         if geometry is not None:
@@ -110,6 +115,8 @@ class MainWindow(QMainWindow):
         self.header.theme_toggled.connect(
             lambda: self.apply_theme("light" if self.theme == "dark" else "dark"))
         self.header.help_requested.connect(self.show_help)
+        self.header.workspace_selected.connect(self.select_workspace)
+        self.header.workspaces_edit_requested.connect(self.edit_workspaces)
         root.addWidget(self.header)
         self.demo_banner = QLabel(tr("DEMO MODE  ·  simulated instruments – the readings are "
                                      "not real measurements"))
@@ -121,7 +128,8 @@ class MainWindow(QMainWindow):
         splitter = QSplitter(Qt.Horizontal)
         splitter.setChildrenCollapsible(False)
         splitter.addWidget(self._build_sidebar())
-        splitter.addWidget(self._build_settings_area())
+        self.settings_area = self._build_settings_area()
+        splitter.addWidget(self.settings_area)
         splitter.addWidget(self.results)
         splitter.setSizes([390, 440, 770])
         splitter.setStretchFactor(2, 1)
@@ -315,6 +323,79 @@ class MainWindow(QMainWindow):
         except OSError as error:
             self.log_message(tr("Demo signals could not be saved: {error}", error=error), "warn")
 
+    # ================================================================ workspaces
+    @property
+    def workspace(self) -> Workspace:
+        return self.workspaces.get(self.workspace_key)
+
+    def select_workspace(self, key: str):
+        if key == self.workspace_key:
+            return
+        if self.busy():
+            QMessageBox.information(self, APP_NAME, tr("The workspace can be changed after the "
+                                                       "measurement."))
+            self.apply_workspace(defaults=False)
+            return
+        self.workspace_key = key if key in self.workspaces.keys() else EXPERT
+        self.settings.setValue("ui/workspace", self.workspace_key)
+        self.apply_workspace()
+        self.log_message(tr("Workspace: {name}", name=self.workspace.title()))
+
+    def apply_workspace(self, defaults: bool = True):
+        """Show the parts of the window the workspace asks for; ``defaults``: preset fields."""
+        ws = self.workspace
+        self.header.set_workspaces([(w.key, w.title()) for w in self.workspaces.items], ws.key)
+        self.header.set_workspace(ws.key, ws.expert, ws.shows("live_page"))
+        if not ws.shows("live_page") and self.pages.currentIndex() == PAGE_LIVE \
+                and not self.live_page.running:
+            self.show_page(PAGE_MEASUREMENT)
+        self.profile_card.setVisible(ws.shows("profile_card"))
+        self.profile_card.set_expert(ws.expert)
+        self.export_card.setVisible(ws.shows("export_card"))
+        self.plan_card.set_parts(ws.shows("loop"), ws.shows("stability"))
+        self.settings_area.setVisible(ws.shows("instrument_settings"))
+        self.results.set_tabs_visible(ws.shows("tab_table"), ws.shows("tab_overview"),
+                                      ws.shows("tab_log"))
+        self.report_card.apply_workspace(ws, defaults)
+        self._fit_sidebar()
+
+    def workspace_ready(self) -> bool:
+        """Required report fields filled and, if the workspace asks for it, a profile loaded."""
+        problems = []
+        missing = self.report_card.missing_required()
+        if missing:
+            problems.append(tr("Please fill in the required fields (card Report): {fields}.",
+                               fields=", ".join(missing)))
+        if self.workspace.needs_profile() and not self.current_profile:
+            problems.append(tr("Please load a test profile first (card Test profile)."))
+        if problems:
+            QMessageBox.information(self, APP_NAME, "\n\n".join(
+                [tr("Workspace \"{name}\":", name=self.workspace.title())] + problems))
+            return False
+        return True
+
+    def record_texts(self) -> dict:
+        """Report texts and workspace for a MeasurementRecord (keyword arguments)."""
+        return dict(self.report_card.values(), workspace=self.workspace.title())
+
+    def edit_workspaces(self):
+        if not self.workspace.expert or self.busy():
+            return
+        from .workspace_dialog import WorkspaceDialog
+        dialog = WorkspaceDialog(self.workspaces, self)
+        if not dialog.exec():
+            return
+        self.workspaces = dialog.workspaces()
+        if self.workspace_key not in self.workspaces.keys():   # deleted in the dialog
+            self.workspace_key = EXPERT
+            self.settings.setValue("ui/workspace", EXPERT)
+        try:
+            self.workspaces.save()
+        except OSError as error:
+            QMessageBox.critical(self, APP_NAME, tr("The workspaces could not be saved: {error}",
+                                                    error=error))
+        self.apply_workspace(defaults=False)
+
     # ================================================================ pages / live
     def show_page(self, index: int):
         current = self.pages.currentIndex()
@@ -454,7 +535,7 @@ class MainWindow(QMainWindow):
         others = [d.label for d in self.devices if d is not info]
         old_key = self._config_key(info)
         config = self.panels[info.port].config() if info.port in self.panels else None
-        dialog = AdvancedDialog(info, others, self)
+        dialog = AdvancedDialog(info, others, self, id_allowed=self.workspace.expert)
 
         def id_changed(changed: DeviceInfo):
             if config is not None:
@@ -549,6 +630,8 @@ class MainWindow(QMainWindow):
         self.export_card.format_combo.setEnabled(not running)
         self.header.language_combo.setEnabled(not running)
         self.header.demo_button.setEnabled(not running)
+        self.header.workspace_combo.setEnabled(not running)
+        self.header.workspaces_button.setEnabled(not running)
         record = self.runner.record
         self.export_card.set_exports_enabled(not running and record is not None and any(
             rec.readings for rec in record.devices))
@@ -575,6 +658,8 @@ class MainWindow(QMainWindow):
         if blocked:
             QMessageBox.information(self, APP_NAME, blocked.lstrip("⚠ "))
             return
+        if not self.workspace_ready():
+            return
         plan = self.plan_card.plan()
         if plan.stability is not None and plan.duration == 0:
             QMessageBox.warning(self, APP_NAME, tr("\"Measure until stable\" needs a maximum "
@@ -595,7 +680,7 @@ class MainWindow(QMainWindow):
         record = MeasurementRecord([], plan.interval, plan.duration, loop=loop,
                                    profile=self.current_profile, stability=plan.stability,
                                    demo=any(info.simulated for info, _ in selected),
-                                   **self.report_card.values())
+                                   **self.record_texts())
         record.devices = [DeviceRecord(i, c) for i, c in steps[0]]  # for the CSV columns
         writer = self.open_csv_writer(record, [info.label for info, _ in selected])
         record.devices = []

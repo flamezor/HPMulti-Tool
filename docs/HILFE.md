@@ -15,6 +15,7 @@ Dieselbe Hilfe wie im Programm (**? Hilfe** oder **F1**). [English version](HELP
 - [Messablauf & Messreihe (Loop)](#messablauf--messreihe-loop)
 - [Live-Modus](#live-modus)
 - [Demo-Modus](#demo-modus)
+- [Arbeitsbereiche](#arbeitsbereiche)
 - [Prüfprofile](#prüfprofile)
 - [Protokoll & Dateien](#protokoll--dateien)
 - [Gerätekennung & Erweitert](#gerätekennung--erweiterte-einstellungen-)
@@ -38,7 +39,11 @@ Ablageordner.</li>
 <li>Nach der Messung werden Messwerte (CSV) und Protokoll (TXT) automatisch im Ablageordner
 gespeichert. <b>Export</b> speichert Kopien, das ausführliche Protokoll und das Diagramm.</li>
 </ol>
-<p>Ohne Geräte: in der Kopfzeile <b>Demo</b> einschalten (siehe <i>Demo-Modus</i>).</p>
+<p>Der <b>Arbeitsbereich</b> in der Kopfzeile (Wareneingang, QS, Entwicklung, Experte) legt
+fest, was angezeigt wird und welche Protokollfelder Pflicht sind – siehe
+<i>Arbeitsbereiche</i>.</p>
+<p>Ohne Geräte: in der Kopfzeile <b>Demo</b> einschalten (Arbeitsbereich „Experte“, siehe
+<i>Demo-Modus</i>).</p>
 <p>Tastenkürzel: <b>F1</b> Hilfe, <b>F5</b> Geräte suchen, <b>Enter</b> nächsten Schritt einer
 Messreihe messen.</p>
 
@@ -220,7 +225,7 @@ Begründung.</p>
 <p><b>Welche Zeit seit Kalibrierung?</b> Das Datenblatt nennt jede Genauigkeit in drei Spalten.
 Das Gerät driftet nach der Kalibrierung langsam weg, deshalb wächst der erlaubte Fehler mit der
 Zeit:</p>
-<table>
+<table cellpadding="4">
 <tr><th>Einstellung</th><th>Bedeutung</th></tr>
 <tr><td>24 Stunden (23 °C ± 1 °C)</td><td>direkt nach der Kalibrierung, im klimatisierten Labor –
 nur für Sonderfälle</td></tr>
@@ -351,7 +356,7 @@ nutzt sie also.</li>
 
 ## Demo-Modus
 
-<p>Der Schalter <b>Demo</b> in der Kopfzeile ersetzt die echten Geräte durch zwei simulierte
+<p>Der Schalter <b>Demo</b> in der Kopfzeile (Arbeitsbereich „Experte“) ersetzt die echten Geräte durch zwei simulierte
 Multimeter <b>Demo-1</b> und <b>Demo-2</b>. Alles funktioniert wie mit echten Geräten –
 Einstellungen, Messablauf, Messreihe, Live-Modus, Prüfprofile, Protokoll –, so lässt sich eine
 Messung ohne Hardware ausprobieren und einrichten. Ein Neustart ist nicht nötig; die Geräte
@@ -394,6 +399,51 @@ Live-Modus; „DEMO“ in jedem Diagramm, auch im PNG;</li>
 unten <i>*** DEMO – SIMULIERTE MESSWERTE, KEINE ECHTE MESSUNG ***</i>.</li>
 </ul>
 
+## Arbeitsbereiche
+
+<p>Die Auswahl <b>Arbeitsbereich</b> in der Kopfzeile passt das Fenster an die Aufgabe an:
+<b>Wareneingang</b>, <b>QS</b>, <b>Entwicklung</b> oder <b>Experte</b>. Das Programm merkt sich
+den zuletzt gewählten Bereich; während einer Messung und im Live-Modus lässt er sich nicht
+wechseln. Sein Name steht im Protokoll.</p>
+<p>Ein Arbeitsbereich legt fest,</p>
+<ul>
+<li>welche Teile des Fensters angezeigt werden: die Karten <i>Prüfprofil</i> und <i>Export</i>,
+die Wahl von Messreihe und „bis stabil“, die Geräteeinstellungen, die Live-Seite und die Reiter
+<i>Tabelle</i>, <i>Übersicht</i> und <i>Protokoll</i>. Ausgeblendet heißt nur „nicht angeboten“:
+Einstellungen aus einem Prüfprofil gelten weiter;</li>
+<li>für jedes Feld der Karte <i>Protokoll</i>, ob es ausgeblendet, optional oder <b>Pflicht</b>
+ist (mit * markiert), und eine Vorbelegung, die beim Wählen des Bereichs eingetragen wird.
+Ausgeblendete Felder kommen nicht ins Protokoll;</li>
+<li>ob vor dem Start ein <b>Prüfprofil geladen</b> sein muss.</li>
+</ul>
+<p>Eine Messung oder Live-Aufnahme startet nur, wenn die Pflichtfelder ausgefüllt sind und, falls
+verlangt, ein Prüfprofil geladen ist; sonst nennt eine Meldung, was fehlt. Es wird kein Profil
+automatisch geladen – das passende vor der Prüfung laden.</p>
+<table cellpadding="4">
+<tr><th>Arbeitsbereich</th><th>Pflicht</th><th>Zweck</th><th>Profil nötig</th></tr>
+<tr><td>Wareneingang</td><td>Prüfling, Lieferant, Bestell-/Lieferschein-Nr., Charge,
+Name</td><td>Wareneingangskontrolle</td><td>ja</td></tr>
+<tr><td>QS</td><td>Prüfling, Prüfplan, Name (Wareneingangsfelder ausgeblendet)</td>
+<td>QS-Prüfung</td><td>ja</td></tr>
+<tr><td>Entwicklung</td><td>– (Wareneingangsfelder ausgeblendet)</td><td>Entwicklung</td>
+<td>nein</td></tr>
+<tr><td>Experte</td><td>– (alles angezeigt)</td><td>–</td><td>nein</td></tr>
+</table>
+<h3>Nur im Arbeitsbereich „Experte“</h3>
+<ul>
+<li>Arbeitsbereiche bearbeiten (✎ neben der Auswahl): ändern, was angezeigt wird und Pflicht
+ist, <i>Neu</i>, <i>Kopieren</i>, hinzugefügte Bereiche löschen, Auslieferungszustand
+wiederherstellen;</li>
+<li><i>Listen bearbeiten …</i> in der Karte Protokoll;</li>
+<li>Prüfprofile überschreiben und löschen – in den anderen Bereichen lässt sich ein Profil nur
+unter einem neuen Namen speichern;</li>
+<li>die Gerätekennung ändern (⚙); Geräteinfo und Diagnose bleiben überall nutzbar;</li>
+<li>der Schalter <i>Demo</i>. Ein laufender Demo-Modus bleibt in den anderen Bereichen an und
+deutlich markiert.</li>
+</ul>
+<p>Die Arbeitsbereiche sind die Datei <code>workspaces.json</code> im Datenordner des Programms,
+neben den Prüfprofilen.</p>
+
 ## Prüfprofile
 
 <p>Ein Prüfprofil speichert eine komplette Einrichtung unter einem Namen: Betriebsart, Dauer,
@@ -401,11 +451,13 @@ Intervall, Objektliste, „bis stabil“-Einstellungen, CSV-Format, Zweck, Ziel 
 Prüfplan des Protokolls und die Einstellungen jedes Geräts (Funktion, Bereich, Digits, Math,
 Auswertung, Trigger).</p>
 <ul>
-<li><b>Speichern …</b> sichert die aktuelle Einrichtung (ein vorhandener Name wird nach Rückfrage
-überschrieben).</li>
+<li><b>Speichern …</b> sichert die aktuelle Einrichtung. Im Arbeitsbereich „Experte“ wird ein
+vorhandener Name nach Rückfrage überschrieben; in den anderen Bereichen geht nur ein neuer
+Name.</li>
 <li><b>Laden</b> übernimmt das gewählte Profil. Geräteeinstellungen gehen an das Gerät mit
 derselben Kennung; ist es nicht angeschlossen, werden die Einstellungen der Reihe nach auf die
 übrigen Geräte verteilt.</li>
+<li>🗑 löscht das gewählte Profil (nur im Arbeitsbereich „Experte“).</li>
 <li>Der Name des aktiven Profils steht im Protokoll.</li>
 <li>Profile sind JSON-Dateien im Profilordner (📁) und lassen sich auf andere Rechner
 kopieren. Jedes Profil hat eine eigene Kennung und eine Revisionsnummer, die bei jedem erneuten
@@ -435,7 +487,8 @@ rutscht.</li>
 </ul>
 <h3>Auswahllisten</h3>
 <p>Prüfling, Name / Abteilung, Prüfplan und Lieferant bieten eine Liste zur Auswahl. Gepflegt wird
-sie mit <b>Listen bearbeiten …</b> (hinzufügen, per Doppelklick ändern, löschen, sortieren).</p>
+sie mit <b>Listen bearbeiten …</b> (hinzufügen, per Doppelklick ändern, löschen, sortieren; nur
+im Arbeitsbereich „Experte“).</p>
 <ul>
 <li><b>Prüfling / Artikel</b> und <b>Name / Abteilung</b>: Beliebiger Text kann eingetippt werden.
 Er wird beim Start einer Messung oder Live-Aufnahme in die Liste aufgenommen, der neueste
@@ -483,7 +536,8 @@ INV-1234.</p>
 Kalibriersicherung mit dem Sicherheitscode aufgehoben (Werkseinstellung HP034401), die Kennung
 geschrieben und zurückgelesen und die Kalibriersicherung wieder aktiviert. Kalibrierwerte und
 Kalibrierzähler bleiben unverändert.</p>
-<p>Außerdem: Selbsttest, Fehlerspeicher, Reset (*RST) und Signalton-Test.</p>
+<p>Die Kennung lässt sich nur im Arbeitsbereich „Experte“ ändern. Außerdem, in jedem
+Arbeitsbereich: Selbsttest, Fehlerspeicher, Reset (*RST) und Signalton-Test.</p>
 
 ## Fehlerbehebung
 
@@ -505,6 +559,8 @@ machen; auf X11-Desktops braucht Qt <code>libxcb-cursor0</code>
 <li><b>Windows warnt vor der Programmdatei</b> (SmartScreen „Der Computer wurde durch Windows
 geschützt“): die Datei ist nicht signiert. <i>Weitere Informationen › Trotzdem ausführen</i>
 startet sie.</li>
+<li><b>Messung startet nicht</b>: der Arbeitsbereich verlangt Pflichtfelder (mit * markiert)
+oder ein geladenes Prüfprofil; die Meldung nennt, was fehlt.</li>
 <li><b>Ohne Geräte ausprobieren</b>: in der Kopfzeile <b>Demo</b> einschalten (oder mit
 <code>--simulate</code> starten) – zwei simulierte Multimeter Demo-1 und Demo-2 antworten wie
 echte; siehe <i>Demo-Modus</i>.</li>

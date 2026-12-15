@@ -39,7 +39,8 @@ class PlanCard(Card):
         self.mode.set_items([(MODE_SINGLE, tr("Continuous measurement")),
                              (MODE_LOOP, tr("Measurement series (loop): objects one after another"))],
                             settings.value("plan/mode", MODE_SINGLE))
-        self.body.addWidget(FormRow(tr("Mode"), self.mode))
+        self.mode_row = FormRow(tr("Mode"), self.mode)
+        self.body.addWidget(self.mode_row)
         self.body.addWidget(self._build_loop_editor(settings))
         self.duration = TimeInput(DURATION_PRESETS, 60)
         self.interval = TimeInput(INTERVAL_PRESETS, 1)
@@ -287,6 +288,15 @@ class PlanCard(Card):
         self._fill_templates(self.template.currentData())
 
     # ------------------------------------------------------------------ state
+    def set_parts(self, loop: bool, stability: bool):
+        """Workspace: offer the choice of a measurement series and "until stable".
+
+        Hidden only means not offered here: a setting from a test profile still applies,
+        the summary below the plan shows it.
+        """
+        self.mode_row.setVisible(loop)
+        self.stability_editor.setVisible(stability)
+
     def is_loop(self) -> bool:
         return self.mode.currentData() == MODE_LOOP
 

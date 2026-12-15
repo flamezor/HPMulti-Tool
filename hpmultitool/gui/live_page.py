@@ -662,14 +662,14 @@ class LivePage(QWidget):
                                          "› Export", n=count))
             self.record_ready.emit(self.record)
             return
-        if not self.running:
+        if not self.running or not self.main.workspace_ready():
             return
         self.main.remember_report_entries()
         self.record = MeasurementRecord([], float(self.rate.currentData() or 0), None,
                                         started_at=datetime.now().astimezone(),
                                         profile=self.main.current_profile, live=True,
                                         demo=any(p.info.simulated for p in self.panels),
-                                        **self.main.report_card.values())
+                                        **self.main.record_texts())
         self.record_t0 = time.monotonic() - self.session.t0
         self.record_slots = [None] * len(self.panels)
         self.record.devices = [DeviceRecord(p.info, p.active) for p in self.panels]

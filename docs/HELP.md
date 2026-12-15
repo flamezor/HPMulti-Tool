@@ -15,6 +15,7 @@ The same help as in the program (**? Help** or **F1**). [Deutsche Version](HILFE
 - [Measurement & series (loop)](#measurement--measurement-series-loop)
 - [Live mode](#live-mode)
 - [Demo mode](#demo-mode)
+- [Workspaces](#workspaces)
 - [Test profiles](#test-profiles)
 - [Report & files](#report--files)
 - [Instrument ID & advanced](#instrument-id--advanced-settings-)
@@ -38,7 +39,10 @@ storage folder.</li>
 <li>After the measurement, the readings (CSV) and the report (TXT) are saved automatically in the
 storage folder. <b>Export</b> saves copies, the detailed report and the chart.</li>
 </ol>
-<p>Without instruments: switch on <b>Demo</b> in the header (see <i>Demo mode</i>).</p>
+<p>The <b>workspace</b> in the header (incoming goods, QA, development, expert) decides what is
+shown and which report fields are required – see <i>Workspaces</i>.</p>
+<p>Without instruments: switch on <b>Demo</b> in the header (workspace “Expert”, see
+<i>Demo mode</i>).</p>
 <p>Shortcuts: <b>F1</b> help, <b>F5</b> scan for instruments, <b>Enter</b> measure the next step of
 a series.</p>
 
@@ -208,7 +212,7 @@ the function, the range and the reading, and on the <b>time since the last calib
 <p>The field below the settings shows h for the last (or an example) reading, with the reasons.</p>
 <p><b>Which time since calibration?</b> The data sheet gives every accuracy in three columns. The
 instrument drifts slowly after its calibration, so the permitted error grows with time:</p>
-<table>
+<table cellpadding="4">
 <tr><th>Setting</th><th>Meaning</th></tr>
 <tr><td>24 hours (23 °C ± 1 °C)</td><td>directly after calibration, in a temperature-controlled
 lab – only for special cases</td></tr>
@@ -336,7 +340,7 @@ panel.</li>
 
 ## Demo mode
 
-<p>The <b>Demo</b> switch in the header replaces the real instruments with two simulated
+<p>The <b>Demo</b> switch in the header (workspace “Expert”) replaces the real instruments with two simulated
 multimeters <b>Demo-1</b> and <b>Demo-2</b>. Everything works as with real instruments – settings,
 measurement plan, series, live mode, test profiles, report – so a measurement can be tried out
 and set up without hardware. No restart is needed; the instruments are scanned again. The switch
@@ -379,17 +383,62 @@ data folder): a profile set up in demo mode works unchanged with real instrument
 bottom.</li>
 </ul>
 
+## Workspaces
+
+<p>The selection <b>Workspace</b> in the header adapts the window to the job: <b>Incoming
+goods</b>, <b>QA</b>, <b>Development</b> or <b>Expert</b>. The program remembers the last
+workspace; it cannot be changed during a measurement or in live mode. Its name is written to the
+report.</p>
+<p>A workspace sets</p>
+<ul>
+<li>which parts of the window are shown: the cards <i>Test profile</i> and <i>Export</i>, the
+choice of a measurement series and of “until stable”, the instrument settings, the live page and
+the tabs <i>Table</i>, <i>Overview</i> and <i>Log</i>. Hidden only means not offered: settings
+from a test profile still apply;</li>
+<li>for every field of the card <i>Report</i> whether it is hidden, optional or
+<b>required</b> (marked with *), and a default value that is set when the workspace is chosen.
+Hidden fields are not written to the report;</li>
+<li>whether a <b>test profile must be loaded</b> before the start.</li>
+</ul>
+<p>A measurement or a live recording starts only when the required fields are filled in and,
+if asked for, a test profile is loaded; otherwise a message says what is missing. No profile is
+loaded automatically – load the right one before the test.</p>
+<table cellpadding="4">
+<tr><th>Workspace</th><th>Required</th><th>Purpose</th><th>Profile needed</th></tr>
+<tr><td>Incoming goods</td><td>test object, supplier, order / delivery note no., batch,
+name</td><td>incoming inspection</td><td>yes</td></tr>
+<tr><td>QA</td><td>test object, test plan, name (incoming inspection fields hidden)</td>
+<td>QA test</td><td>yes</td></tr>
+<tr><td>Development</td><td>– (incoming inspection fields hidden)</td><td>development</td>
+<td>no</td></tr>
+<tr><td>Expert</td><td>– (everything shown)</td><td>–</td><td>no</td></tr>
+</table>
+<h3>Only in the workspace “Expert”</h3>
+<ul>
+<li>editing the workspaces (✎ next to the selection): change what is shown and required,
+<i>New</i>, <i>Copy</i>, delete added workspaces, restore the delivered settings;</li>
+<li><i>Edit lists …</i> in the card Report;</li>
+<li>overwriting and deleting test profiles – in the other workspaces a profile can only be saved
+under a new name;</li>
+<li>changing the instrument ID (⚙); information and diagnostics stay available everywhere;</li>
+<li>the <i>Demo</i> switch. A running demo mode stays on in the other workspaces and stays
+clearly marked.</li>
+</ul>
+<p>The workspaces are the file <code>workspaces.json</code> in the data folder of the program,
+next to the test profiles.</p>
+
 ## Test profiles
 
 <p>A test profile stores a complete setup under a name: mode, duration, interval, object list,
 “until stable” settings, CSV format, purpose, goal / question and test plan of the report and
 the settings of every instrument (function, range, digits, math, evaluation, trigger).</p>
 <ul>
-<li><b>Save …</b> stores the current setup (an existing name is overwritten after
-confirmation).</li>
+<li><b>Save …</b> stores the current setup. In the workspace “Expert” an existing name is
+overwritten after confirmation; in the other workspaces only a new name is accepted.</li>
 <li><b>Load</b> applies the selected profile. Instrument settings go to the instrument with the
 same ID; if it is not connected, the settings are given to the remaining instruments in
 order.</li>
+<li>🗑 deletes the selected profile (only in the workspace “Expert”).</li>
 <li>The active profile name is written to the report.</li>
 <li>Profiles are JSON files in the profile folder (📁) and can be copied to other computers.
 Every profile has its own ID and a revision number that goes up each time it is saved again.
@@ -418,7 +467,8 @@ note and temperature start empty, so an old value cannot slip into a new report.
 </ul>
 <h3>Selection lists</h3>
 <p>Test object, name / department, test plan and supplier offer a list to choose from. Maintain
-it with <b>Edit lists …</b> (add, change with a double-click, delete, sort).</p>
+it with <b>Edit lists …</b> (add, change with a double-click, delete, sort; only in the
+workspace “Expert”).</p>
 <ul>
 <li><b>Test object / article</b> and <b>name / department</b>: any text can be typed in. It is
 added to the list when a measurement or a live recording starts, the most recent first.</li>
@@ -463,7 +513,8 @@ INV-1234.</p>
 disabled with the security code (factory default HP034401), the ID is written and read back, and
 calibration security is enabled again. Calibration constants and the calibration count are not
 changed.</p>
-<p>Also available: self-test, error queue, reset (*RST) and beeper test.</p>
+<p>The ID can only be changed in the workspace “Expert”. Also available, in every workspace:
+self-test, error queue, reset (*RST) and beeper test.</p>
 
 ## Troubleshooting
 
@@ -482,6 +533,8 @@ instrument.</li>
 (<code>sudo apt install libxcb-cursor0</code>).</li>
 <li><b>Windows warns about the executable</b> (SmartScreen “Windows protected your PC”): the file is
 not signed. <i>More info › Run anyway</i> starts it.</li>
+<li><b>A measurement does not start</b>: the workspace asks for required fields (marked with *)
+or a loaded test profile; the message names what is missing.</li>
 <li><b>Trying it without instruments</b>: switch on <b>Demo</b> in the header (or start with
 <code>--simulate</code>) – two simulated multimeters Demo-1 and Demo-2 answer like real ones; see
 <i>Demo mode</i>.</li>

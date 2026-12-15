@@ -76,6 +76,15 @@ class ResultsView(QWidget):
         layout.addWidget(self.tabs, 1)
 
     # ------------------------------------------------------------------ general
+    def set_tabs_visible(self, table: bool, overview: bool, log: bool):
+        """Workspace: show or hide the tabs Table, Overview and Log (the chart always stays)."""
+        for widget, visible in ((self.table, table), (self.summary_table, overview),
+                                (self.log, log)):
+            index = self.tabs.indexOf(widget)
+            if not visible and self.tabs.currentIndex() == index:
+                self.tabs.setCurrentIndex(0)
+            self.tabs.setTabVisible(index, visible)
+
     def apply_theme(self, theme: str):
         self.theme = theme
         apply_plot_theme(self.plot_widget, theme)
@@ -92,7 +101,8 @@ class ResultsView(QWidget):
         self.summary_table.setRowCount(0)
 
     def show_overview(self):
-        self.tabs.setCurrentWidget(self.summary_table)
+        if self.tabs.isTabVisible(self.tabs.indexOf(self.summary_table)):
+            self.tabs.setCurrentWidget(self.summary_table)
 
     # ------------------------------------------------------------------ one step
     def prepare_step(self, assignments, colors: list[str]):

@@ -42,9 +42,12 @@ def _read_details(meter) -> dict:
 class AdvancedDialog(QDialog):
     id_changed = Signal(object)  # DeviceInfo
 
-    def __init__(self, info: DeviceInfo, other_labels: list[str], parent=None):
+    def __init__(self, info: DeviceInfo, other_labels: list[str], parent=None,
+                 id_allowed: bool = True):
+        """``id_allowed``: the ID can be changed (only in the workspace "Expert")."""
         super().__init__(parent)
         self.info = info
+        self.id_allowed = id_allowed
         self.other_labels = other_labels
         self.pool = QThreadPool.globalInstance()
         self._tasks = set()
@@ -119,6 +122,11 @@ class AdvancedDialog(QDialog):
         row.addWidget(open_backups)
         row.addStretch(1)
         card.body.addLayout(row)
+        if not id_allowed:
+            for widget in (self.new_id, self.code, self.confirm):
+                widget.setEnabled(False)
+            card.body.addWidget(hint(tr("The ID can only be changed in the workspace "
+                                        "\"Expert\".")))
         root.addWidget(card)
         self.new_id.textChanged.connect(self._id_input_changed)
         self.confirm.toggled.connect(self._id_input_changed)
@@ -217,7 +225,7 @@ class AdvancedDialog(QDialog):
 
     def _id_ok(self) -> bool:
         text = self.new_id.text()
-        return (not validate_id(text) and self.confirm.isChecked()
+        return (self.id_allowed and not validate_id(text) and self.confirm.isChecked()
                 and text != self.info.calibration_message)
 
     def _id_input_changed(self):
@@ -233,6 +241,8 @@ class AdvancedDialog(QDialog):
         self.write_button.setEnabled(self._id_ok())
 
     def write_id(self):
+        if not self.id_allowed:
+            return
         new_id = self.new_id.text()
         code = self.code.text().strip() or DEFAULT_SECURITY_CODE
         if new_id in self.other_labels:
