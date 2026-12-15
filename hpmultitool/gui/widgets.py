@@ -120,6 +120,65 @@ class DataCombo(QComboBox):
         return False
 
 
+class ChoiceCombo(QComboBox):
+    """Text field with a selection list, used like a QLineEdit (text() / setText()).
+
+    ``editable``: any text can be typed in, the list only offers earlier entries.
+    Not editable: only list entries can be chosen; the first entry "–" means empty.
+    A value that is not in the list (e.g. from a test profile) is kept and shown anyway.
+    """
+
+    EMPTY = "–"
+
+    def __init__(self, placeholder: str = "", parent=None):
+        super().__init__(parent)
+        self._placeholder = placeholder
+        self.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.setMinimumContentsLength(12)
+        self.setInsertPolicy(QComboBox.NoInsert)
+        self.view().setTextElideMode(Qt.ElideNone)
+        self.set_choices([], True)
+
+    def set_choices(self, items, editable: bool):
+        current = self.text()
+        self.blockSignals(True)
+        self.clear()
+        self.setEditable(editable)
+        if editable:
+            self.lineEdit().setPlaceholderText(self._placeholder)
+            self.addItems(list(items))
+            if self.completer() is not None:
+                self.completer().setCaseSensitivity(Qt.CaseInsensitive)
+        else:
+            self.addItem(self.EMPTY, "")
+            for item in items:
+                self.addItem(item, item)
+        self.blockSignals(False)
+        self.setText(current)
+
+    def text(self) -> str:
+        if self.isEditable():
+            return self.currentText().strip()
+        data = self.currentData()
+        return str(data).strip() if data is not None else ""
+
+    def setText(self, text: str):  # noqa: N802 - like QLineEdit
+        text = " ".join(str(text or "").split())
+        if self.isEditable():
+            self.setCurrentIndex(-1)
+            self.setEditText(text)
+            return
+        index = self.findData(text, flags=Qt.MatchFixedString) if text else 0
+        if index < 0:
+            self.addItem(text, text)
+            index = self.count() - 1
+        self.setCurrentIndex(index)
+
+    def setCursorPosition(self, position: int):  # noqa: N802 - like QLineEdit
+        if self.isEditable():
+            self.lineEdit().setCursorPosition(position)
+
+
 class ValueLabel(QLabel):
     """Large reading display. With ``demo`` the digits are shown in the demo colour and a
     slanted "DEMO" lies across them, so a simulated reading cannot pass for a real one."""

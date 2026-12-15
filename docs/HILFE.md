@@ -29,8 +29,9 @@ Keysight 34401A über RS-232.</p>
 wählen, welche messen.</li>
 <li><b>Geräteeinstellungen</b> (Mitte): ein Reiter pro Gerät – Funktion, Bereich, Digits, Math,
 Auswertung, Trigger.</li>
-<li><b>Protokoll</b> (links): Name der Messung, Prüfling, Ziel, Notiz, Umgebungstemperatur,
-Name / Abteilung und der Ablageordner.</li>
+<li><b>Protokoll</b> (links): Name und Zweck der Messung, Ziel / Fragestellung, Prüfling,
+Prüfplan, Angaben zum Wareneingang, Notiz, Umgebungstemperatur, Name / Abteilung und der
+Ablageordner.</li>
 <li><b>Messablauf</b> (links): Dauer, Intervall, fortlaufende Messung oder Messreihe (Loop). Dann
 <i>Messung starten</i>.</li>
 <li><b>Live-Messwerte</b> (rechts): große Anzeige, Diagramm, Tabelle, Übersicht, Protokoll.</li>
@@ -311,8 +312,9 @@ Pause.</li>
 </ol>
 <p>Der Reiter <b>Übersicht</b> zeigt je Objekt eine Zeile mit n, x̄, s, s(x̄), t, h, u und dem
 Ergebnis x̄ ± u. Das Protokoll listet die Ergebnisse in derselben Reihenfolge.</p>
-<p>Was und warum gemessen wird (Name, Prüfling, Ziel, Notiz, Umgebungstemperatur), steht vor dem
-Start in der Karte <b>Protokoll</b> – siehe <i>Protokoll & Dateien</i>.</p>
+<p>Was und warum gemessen wird (Name, Zweck, Ziel, Prüfling, Prüfplan, Notiz,
+Umgebungstemperatur), steht vor dem Start in der Karte <b>Protokoll</b> – siehe
+<i>Protokoll & Dateien</i>.</p>
 <h3>Messen bis stabil</h3>
 <p>Statt einer festen Dauer misst jedes Gerät, bis sich die Werte beruhigt haben: Die Spannweite
 (Max − Min) der letzten N Messwerte muss innerhalb einer Grenze liegen – in % vom Messwert oder
@@ -395,8 +397,9 @@ unten <i>*** DEMO – SIMULIERTE MESSWERTE, KEINE ECHTE MESSUNG ***</i>.</li>
 ## Prüfprofile
 
 <p>Ein Prüfprofil speichert eine komplette Einrichtung unter einem Namen: Betriebsart, Dauer,
-Intervall, Objektliste, „bis stabil“-Einstellungen, CSV-Format, das Ziel des Protokolls und die
-Einstellungen jedes Geräts (Funktion, Bereich, Digits, Math, Auswertung, Trigger).</p>
+Intervall, Objektliste, „bis stabil“-Einstellungen, CSV-Format, Zweck, Ziel / Fragestellung und
+Prüfplan des Protokolls und die Einstellungen jedes Geräts (Funktion, Bereich, Digits, Math,
+Auswertung, Trigger).</p>
 <ul>
 <li><b>Speichern …</b> sichert die aktuelle Einrichtung (ein vorhandener Name wird nach Rückfrage
 überschrieben).</li>
@@ -405,7 +408,8 @@ derselben Kennung; ist es nicht angeschlossen, werden die Einstellungen der Reih
 übrigen Geräte verteilt.</li>
 <li>Der Name des aktiven Profils steht im Protokoll.</li>
 <li>Profile sind JSON-Dateien im Profilordner (📁) und lassen sich auf andere Rechner
-kopieren.</li>
+kopieren. Jedes Profil hat eine eigene Kennung und eine Revisionsnummer, die bei jedem erneuten
+Speichern hochzählt. Profile früherer Versionen lassen sich weiterhin laden.</li>
 </ul>
 
 ## Protokoll & Dateien
@@ -414,14 +418,32 @@ kopieren.</li>
 eintragen; während der Messung ist sie gesperrt.</p>
 <ul>
 <li><b>Name der Messung</b> – Überschrift des Protokolls und Teil der Dateinamen.</li>
-<li><b>Prüfling</b>, <b>Ziel</b> (welche Frage soll beantwortet werden?), <b>Notiz</b> (wieso und
-weshalb wird gemessen?).</li>
+<li><b>Zweck der Messung</b>: Wareneingangskontrolle, QS-Prüfung, Entwicklung, Kalibrierung,
+Sonstiges – oder <i>keine Angabe</i>.</li>
+<li><b>Ziel / Fragestellung</b> (optional): Welche Frage soll beantwortet werden?</li>
+<li><b>Prüfling / Artikel</b> und <b>Prüfplan / Prüfanweisung</b>.</li>
+<li><b>Wareneingang / QS</b>: <b>Lieferant</b>, <b>Bestell-/Lieferschein-Nr.</b> und
+<b>Charge / Los</b> – stehen nur im Protokoll, wenn etwas eingetragen ist.</li>
+<li><b>Notiz</b> (wieso und weshalb wird gemessen?).</li>
 <li><b>Umgebungstemperatur</b> (optional): wird von Hand eingetragen und nur dokumentiert – im
 Protokoll und als letzte CSV-Spalte; damit wird nichts berechnet. Hinweis: Die
 Genauigkeitsangaben des Geräts gelten bei 18–28 °C.</li>
-<li><b>Name / Abteilung</b> und der <b>Ablageordner</b> bleiben für den nächsten Start erhalten,
-das Ziel gehört zum Prüfprofil. Name, Prüfling, Notiz und Temperatur beginnen leer, damit kein
-alter Wert in ein neues Protokoll rutscht.</li>
+<li><b>Name / Abteilung</b> und der <b>Ablageordner</b> bleiben für den nächsten Start erhalten;
+Zweck, Ziel und Prüfplan gehören zum Prüfprofil. Name, Prüfling, Lieferant, Bestellnummer,
+Charge, Notiz und Temperatur beginnen leer, damit kein alter Wert in ein neues Protokoll
+rutscht.</li>
+</ul>
+<h3>Auswahllisten</h3>
+<p>Prüfling, Name / Abteilung, Prüfplan und Lieferant bieten eine Liste zur Auswahl. Gepflegt wird
+sie mit <b>Listen bearbeiten …</b> (hinzufügen, per Doppelklick ändern, löschen, sortieren).</p>
+<ul>
+<li><b>Prüfling / Artikel</b> und <b>Name / Abteilung</b>: Beliebiger Text kann eingetippt werden.
+Er wird beim Start einer Messung oder Live-Aufnahme in die Liste aufgenommen, der neueste
+zuerst.</li>
+<li><b>Prüfplan / Prüfanweisung</b> und <b>Lieferant</b>: feste Listen – nur ihre Einträge sind
+wählbar (<i>–</i> = keiner), damit derselbe Lieferant immer gleich geschrieben ist.</li>
+<li>Die Listen sind die Datei <code>lists.json</code> im Datenordner des Programms, neben den
+Prüfprofilen.</li>
 </ul>
 <h3>Automatisch gespeichert</h3>
 <p>Während der Messung werden die Messwerte fortlaufend als CSV im Ablageordner gespeichert – bei
@@ -432,7 +454,8 @@ gewählten Ordner landet beides im Sicherungsordner des Programms. Ist der gewä
 erreichbar (z. B. Netzlaufwerk), wird stattdessen der Sicherungsordner benutzt, und das Protokoll
 der Oberfläche meldet es.</p>
 <p>Das <b>Protokoll</b> passt auf eine Seite: Überschrift mit Name und Datum, Name / Abteilung,
-Ziel, Notiz, Messaufbau (Prüfling, Umgebungstemperatur, Geräte), Messeinstellungen (Ablauf;
+Zweck, Prüfplan, eine eindeutige <b>Mess-ID</b>, Ziel / Fragestellung, Notiz, Wareneingang / QS,
+Messaufbau (Prüfling, Umgebungstemperatur, Geräte), Messeinstellungen (Ablauf;
 Funktion, Bereich und Auflösung je Gerät) und die Ergebnisse x̄ ± u je Messobjekt mit
 Vertrauensniveau, dazu der Name der CSV-Datei mit den Einzelwerten.</p>
 <h3>Export</h3>
@@ -440,7 +463,8 @@ Vertrauensniveau, dazu der Name der CSV-Datei mit den Einzelwerten.</p>
 <li><b>CSV</b>: eine Zeile je Messwert – Datum, Uhrzeit, Schritt, Messpunkt, Kennung,
 Bezeichnung, Port, Funktion, Bereich, Auflösung, Messwert (auf die Digits gerundet), Einheit,
 optional berechneter Wert, Status und Rohwert. Wurde eine Umgebungstemperatur eingetragen, folgt
-sie als letzte Spalte. Format: Deutsch (Semikolon, Dezimalkomma – öffnet direkt in deutschem
+sie als letzte Spalte. Die übrigen Texte der Karte Protokoll stehen nur in den Protokollen.
+Format: Deutsch (Semikolon, Dezimalkomma – öffnet direkt in deutschem
 Excel) oder international.</li>
 <li><b>Ausführliches Protokoll (TXT)</b>: alle Einstellungen jedes Geräts, das Messergebnis
 x̄ ± u samt allen Zwischenwerten, Übersicht und alle Messwerte.</li>

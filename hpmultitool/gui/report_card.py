@@ -6,37 +6,62 @@ from pathlib import Path
 
 from PySide6.QtCore import QRegularExpression, QSettings
 from PySide6.QtGui import QRegularExpressionValidator
-from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLineEdit, QToolButton, QWidget
+from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLineEdit, QPushButton, QToolButton,
+                               QWidget)
 
+from ..choice_lists import MODE_REMEMBER, ChoiceLists
 from ..demo import demo_output_dir
+from ..export import PURPOSES
 from ..i18n import tr
 from ..paths import autosave_dir
 from .sidebar_cards import open_folder
-from .widgets import Card, FormRow
+from .widgets import Card, ChoiceCombo, DataCombo, FormRow, section_label
+
+# fields with a selection list (see choice_lists.LISTS)
+LIST_FIELDS = ("test_object", "operator", "test_plan", "supplier")
 
 
 class ReportCard(Card):
     """Texts for the report and the storage folder.
 
-    Name / department and the folder are kept in the settings; the goal is part of a test
-    profile. Measurement name, test object, note and temperature belong to one measurement
-    only and start empty, so an old value cannot slip into a new report.
+    Name / department and the folder are kept in the settings; purpose, goal and test plan
+    are part of a test profile. Measurement name, test object, supplier, order number, batch,
+    note and temperature belong to one measurement only and start empty, so an old value
+    cannot slip into a new report.
     """
 
-    def __init__(self, settings: QSettings):
+    def __init__(self, settings: QSettings, lists: ChoiceLists | None = None):
         super().__init__(tr("Report"))
         self._settings = settings
         self._demo = False
         self._running = False
+        self.lists = lists if lists is not None else ChoiceLists.load()
         self.title = QLineEdit()
         self.title.setPlaceholderText(tr("e.g. cable reel 196R226 – core symmetry"))
         self.body.addWidget(FormRow(tr("Name of the measurement"), self.title))
-        self.test_object = QLineEdit()
-        self.test_object.setPlaceholderText(tr("optional"))
-        self.body.addWidget(FormRow(tr("Test object"), self.test_object))
+        self.purpose = DataCombo()
+        self.purpose.set_items([(key, tr(text)) for key, text in PURPOSES], "")
+        self.body.addWidget(FormRow(tr("Purpose of the measurement"), self.purpose))
         self.goal = QLineEdit()
         self.goal.setPlaceholderText(tr("Which question should be answered?"))
-        self.body.addWidget(FormRow(tr("Goal"), self.goal))
+        self.body.addWidget(FormRow(tr("Goal / question"), self.goal))
+        self.test_object = ChoiceCombo(tr("optional"))
+        self.body.addWidget(FormRow(tr("Test object / article"), self.test_object))
+        self.test_plan = ChoiceCombo()
+        self.body.addWidget(FormRow(tr("Test plan / instruction"), self.test_plan))
+
+        self.body.addWidget(section_label(tr("Incoming inspection / QA")))
+        self.supplier = ChoiceCombo()
+        self.body.addWidget(FormRow(tr("Supplier"), self.supplier))
+        self.order_number = QLineEdit()
+        self.order_number.setPlaceholderText(tr("optional"))
+        self.batch = QLineEdit()
+        self.batch.setPlaceholderText(tr("optional"))
+        row = QHBoxLayout()
+        row.addWidget(FormRow(tr("Order / delivery note no."), self.order_number), 1)
+        row.addWidget(FormRow(tr("Batch / lot"), self.batch), 1)
+        self.body.addLayout(row)
+
         self.note = QLineEdit()
         self.note.setPlaceholderText(tr("Why is it measured? (optional)"))
         self.body.addWidget(FormRow(tr("Notes"), self.note))
@@ -45,12 +70,14 @@ class ReportCard(Card):
         self.temperature.setPlaceholderText(tr("optional"))
         self.temperature.setValidator(QRegularExpressionValidator(
             QRegularExpression(r"-?\d{0,2}([.,]\d{0,2})?"), self.temperature))
-        self.operator = QLineEdit(str(settings.value("report/operator", "") or ""))
-        self.operator.setPlaceholderText(tr("optional"))
+        self.operator = ChoiceCombo(tr("optional"))
         row = QHBoxLayout()
         row.addWidget(FormRow(tr("Ambient temp. (°C)"), self.temperature), 1)
         row.addWidget(FormRow(tr("Name / department"), self.operator), 1)
         self.body.addLayout(row)
+        self._migrate_operator(str(settings.value("report/operator", "") or "").strip())
+        self.show_lists()
+        self.operator.setText(str(settings.value("report/operator", "") or ""))
 
         # storage folder: one line with the path, change and open buttons
         self.folder_field = QLineEdit()
@@ -71,7 +98,50 @@ class ReportCard(Card):
         layout.addWidget(self.change_button)
         layout.addWidget(open_button)
         self.body.addWidget(FormRow(tr("Storage folder"), folder_row))
+        self.lists_button = QPushButton(tr("Edit lists …"))
+        self.lists_button.setToolTip(tr("Entries of the selection lists: test objects, names, "
+                                        "test plans and suppliers"))
+        self.lists_button.clicked.connect(self.edit_lists)
+        self.body.addWidget(self.lists_button)
         self._show_folder()
+
+    # ------------------------------------------------------------------ lists
+    def _migrate_operator(self, operator: str):
+        """Up to v0.1.4 the name was a plain text field: put it into the new list once."""
+        if operator and not self.lists.items("operator") and self.lists.remember(
+                "operator", operator):
+            self._save_lists()
+
+    def _save_lists(self) -> bool:
+        try:
+            self.lists.save()
+            return True
+        except OSError:
+            return False
+
+    def show_lists(self):
+        """Fill the selection fields from the lists; typed or chosen values stay."""
+        for key in LIST_FIELDS:
+            getattr(self, key).set_choices(self.lists.items(key),
+                                           self.lists.mode(key) == MODE_REMEMBER)
+
+    def remember_entries(self) -> bool:
+        """Add the typed values of the remembering lists (at the start of a measurement)."""
+        changed = False
+        for key in LIST_FIELDS:
+            changed |= self.lists.remember(key, getattr(self, key).text())
+        if changed:
+            self.show_lists()
+            return self._save_lists()
+        return True
+
+    def edit_lists(self):
+        from .lists_dialog import ListsDialog
+        dialog = ListsDialog(self.lists, parent=self)
+        if dialog.exec():
+            self.lists = dialog.lists()
+            self.show_lists()
+            self._save_lists()
 
     # ------------------------------------------------------------------ folder
     def folder(self) -> Path:
@@ -128,18 +198,43 @@ class ReportCard(Card):
     def values(self) -> dict:
         """The texts for a MeasurementRecord (keyword arguments)."""
         return {"title": self.title.text().strip(),
-                "test_object": self.test_object.text().strip(),
+                "purpose": self.purpose.currentData() or "",
                 "goal": self.goal.text().strip(),
+                "test_object": self.test_object.text(),
+                "test_plan": self.test_plan.text(),
+                "supplier": self.supplier.text(),
+                "order_number": self.order_number.text().strip(),
+                "batch": self.batch.text().strip(),
                 "note": self.note.text().strip(),
-                "operator": self.operator.text().strip(),
+                "operator": self.operator.text(),
                 "ambient_temperature": self.ambient_temperature()}
+
+    def profile_data(self) -> dict:
+        """The part of the card that belongs to a test profile."""
+        return {"purpose": self.purpose.currentData() or "",
+                "goal": self.goal.text().strip(),
+                "test_plan": self.test_plan.text()}
+
+    def apply_profile(self, plan: dict):
+        """Purpose, goal and test plan from a test profile (keys missing in old profiles)."""
+        if "purpose" in plan and not self.purpose.select_data(str(plan["purpose"] or "")):
+            self.purpose.select_data("")
+        if "goal" in plan:
+            self.goal.setText(str(plan["goal"] or ""))
+        if "test_plan" in plan:
+            self.test_plan.setText(str(plan["test_plan"] or ""))
 
     def set_running(self, running: bool):
         self._running = running
-        for widget in (self.title, self.test_object, self.goal, self.note, self.temperature,
-                       self.operator):
+        for widget in self.fields():
             widget.setEnabled(not running)
+        self.lists_button.setEnabled(not running)
         self.change_button.setEnabled(not running and not self._demo)
 
+    def fields(self) -> tuple:
+        return (self.title, self.purpose, self.goal, self.test_object, self.test_plan,
+                self.supplier, self.order_number, self.batch, self.note, self.temperature,
+                self.operator)
+
     def store(self, settings: QSettings):
-        settings.setValue("report/operator", self.operator.text().strip())
+        settings.setValue("report/operator", self.operator.text())

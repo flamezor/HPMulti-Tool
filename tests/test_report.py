@@ -79,9 +79,9 @@ class AmbientTemperatureExportTests(unittest.TestCase):
         out = Path(_TMP) / "temp.txt"
         write_txt(make_record(-5.25, title="Reel 7", goal="Symmetry?"), out)
         text = out.read_text(encoding="utf-8")
-        self.assertIn("Ambient temp.:    -5.25 °C", text)
-        self.assertIn("Measurement:      Reel 7", text)
-        self.assertIn("Goal:             Symmetry?", text)
+        self.assertIn("Ambient temp.:        -5.25 °C", text)
+        self.assertIn("Measurement:          Reel 7", text)
+        self.assertIn("Goal / question:      Symmetry?", text)
 
 
 class CompactReportTests(unittest.TestCase):
@@ -118,7 +118,7 @@ class CompactReportTests(unittest.TestCase):
         self.assertTrue(first.endswith("14.12.2026"))
         for expected in ("Name / department:     J. Doe / Test lab",
                          "Date:                  14.12.2026, 13:34 – 13:36",
-                         "GOAL\n  Are the cores symmetric?",
+                         "GOAL / QUESTION\n  Are the cores symmetric?",
                          "NOTES\n  Incoming inspection",
                          "Test object:         Cable reel 196R226",
                          "Ambient temperature: 21.5 °C",
@@ -156,7 +156,7 @@ class CompactReportTests(unittest.TestCase):
         i18n.set_language("de")
         text = self.report(self.loop_record(title="Kabelrolle", goal="Symmetrisch?",
                                             ambient_temperature=21.5))
-        for expected in ("PROTOKOLL  Kabelrolle", "ZIEL\n  Symmetrisch?", "MESSAUFBAU",
+        for expected in ("PROTOKOLL  Kabelrolle", "ZIEL / FRAGESTELLUNG\n  Symmetrisch?", "MESSAUFBAU",
                          "Umgebungstemperatur: 21,5 °C", "MESSEINSTELLUNGEN", "ERGEBNISSE",
                          "Messreihe mit 2 Schritten, je Schritt 5 s, Intervall 1 s",
                          "Einzelwerte:", "(1,2684 ± "):
@@ -199,8 +199,7 @@ class ReportCardTests(unittest.TestCase):
             self.assertEqual(validator.validate(text, 0)[0], validator.State.Invalid, text)
 
     def test_locked_while_measuring(self):
-        fields = (self.card.title, self.card.test_object, self.card.goal, self.card.note,
-                  self.card.temperature, self.card.operator, self.card.change_button)
+        fields = self.card.fields() + (self.card.change_button, self.card.lists_button)
         self.card.set_running(True)
         self.assertFalse(any(field.isEnabled() for field in fields))
         self.card.set_running(False)
@@ -285,7 +284,7 @@ class StorageFolderTests(unittest.TestCase):
         self.assertTrue(files[0].stem.endswith("_Reel-7-core-test"))
         report = files[1].read_text(encoding="utf-8")
         self.assertIn("REPORT  Reel 7 / core test", report)
-        self.assertIn("GOAL\n  Symmetry?", report)
+        self.assertIn("GOAL / QUESTION\n  Symmetry?", report)
         self.assertIn(f"Single readings: {files[0].name}", report)
         header = read_csv(files[0], ";")[0]     # default CSV format: German
         # simulated instruments: the demo column comes last, after the temperature
@@ -300,16 +299,22 @@ class StorageFolderTests(unittest.TestCase):
         self.assertEqual([f.suffix for f in new], [".csv", ".txt"])
         self.assertTrue(new[0].stem.endswith("_Fallback"))
 
-    def test_goal_is_part_of_a_test_profile(self):
+    def test_goal_purpose_and_test_plan_are_part_of_a_test_profile(self):
         window = self.mw.MainWindow(simulate=True)
         try:
             self.wait(lambda: len(window.rows) == 2)
-            window.report_card.goal.setText("Symmetry?")
+            card = window.report_card
+            card.goal.setText("Symmetry?")
+            card.purpose.select_data("qa")
+            card.test_plan.setText("PA-0815")
             plan = window.plan_card.profile_data()
-            plan["goal"] = window.report_card.goal.text()
-            window.report_card.goal.setText("")
+            plan.update(card.profile_data())     # as in MainWindow.save_profile
+            card.goal.setText("")
+            card.purpose.select_data("")
+            card.test_plan.setText("")
             window.apply_profile({"name": "P", "plan": plan, "devices": []})
-            self.assertEqual(window.report_card.goal.text(), "Symmetry?")
+            self.assertEqual(card.profile_data(), {"purpose": "qa", "goal": "Symmetry?",
+                                                   "test_plan": "PA-0815"})
         finally:
             window.shutdown()
             window.deleteLater()

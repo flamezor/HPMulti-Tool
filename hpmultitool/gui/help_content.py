@@ -13,8 +13,9 @@ multimeters connected over RS-232.</p>
 should measure.</li>
 <li><b>Instrument settings</b> (middle): one tab per instrument – function, range, digits, math,
 evaluation, trigger.</li>
-<li><b>Report</b> (left): name of the measurement, test object, goal, note, ambient temperature,
-name / department and the storage folder.</li>
+<li><b>Report</b> (left): name and purpose of the measurement, goal / question, test object,
+test plan, incoming inspection details, note, ambient temperature, name / department and the
+storage folder.</li>
 <li><b>Measurement</b> (left): duration, interval, continuous measurement or measurement series
 (loop). Then <i>Start measurement</i>.</li>
 <li><b>Live readings</b> (right): large display, chart, table, summary, log.</li>
@@ -273,8 +274,9 @@ objects is not measured.</li>
 </ol>
 <p>The <b>Overview</b> tab lists one line per object with n, x̄, s, s(x̄), t, h, u and the result
 x̄ ± u. The report lists the results in the same order.</p>
-<p>What is measured and why (name, test object, goal, note, ambient temperature) is entered in
-the card <b>Report</b> before the start – see <i>Report & files</i>.</p>
+<p>What is measured and why (name, purpose, goal, test object, test plan, note, ambient
+temperature) is entered in the card <b>Report</b> before the start – see
+<i>Report & files</i>.</p>
 <h3>Measure until stable</h3>
 <p>Instead of a fixed duration, each instrument measures until its readings have settled: the
 spread (max − min) of the last N readings must be within a limit, either in % of the reading or
@@ -354,8 +356,8 @@ bottom.</li>
         ("Test profiles", """
 <h2>Test profiles</h2>
 <p>A test profile stores a complete setup under a name: mode, duration, interval, object list,
-“until stable” settings, CSV format, the goal of the report and the settings of every instrument
-(function, range, digits, math, evaluation, trigger).</p>
+“until stable” settings, CSV format, purpose, goal / question and test plan of the report and
+the settings of every instrument (function, range, digits, math, evaluation, trigger).</p>
 <ul>
 <li><b>Save …</b> stores the current setup (an existing name is overwritten after
 confirmation).</li>
@@ -363,7 +365,9 @@ confirmation).</li>
 same ID; if it is not connected, the settings are given to the remaining instruments in
 order.</li>
 <li>The active profile name is written to the report.</li>
-<li>Profiles are JSON files in the profile folder (📁) and can be copied to other computers.</li>
+<li>Profiles are JSON files in the profile folder (📁) and can be copied to other computers.
+Every profile has its own ID and a revision number that goes up each time it is saved again.
+Profiles of earlier versions can still be loaded.</li>
 </ul>"""),
         ("Report & files", """
 <h2>Report & files</h2>
@@ -371,14 +375,30 @@ order.</li>
 locked while measuring.</p>
 <ul>
 <li><b>Name of the measurement</b> – heading of the report and part of the file names.</li>
-<li><b>Test object</b>, <b>goal</b> (which question should be answered?), <b>note</b> (why is it
-measured?).</li>
+<li><b>Purpose of the measurement</b>: incoming inspection, QA test, development, calibration,
+other – or <i>not specified</i>.</li>
+<li><b>Goal / question</b> (optional): which question should be answered?</li>
+<li><b>Test object / article</b> and <b>test plan / instruction</b>.</li>
+<li><b>Incoming inspection / QA</b>: <b>supplier</b>, <b>order / delivery note no.</b> and
+<b>batch / lot</b> – only in the report if something was entered.</li>
+<li><b>Note</b> (why is it measured?).</li>
 <li><b>Ambient temperature</b> (optional): typed in by hand and only documented – in the report
 and as the last CSV column; nothing is calculated with it. Note: the instrument's accuracy
 specifications apply at 18–28 °C.</li>
-<li><b>Name / department</b> and the <b>storage folder</b> are kept for the next start, the goal
-is part of a test profile. Name, test object, note and temperature start empty, so an old value
-cannot slip into a new report.</li>
+<li><b>Name / department</b> and the <b>storage folder</b> are kept for the next start; purpose,
+goal and test plan are part of a test profile. Name, test object, supplier, order number, batch,
+note and temperature start empty, so an old value cannot slip into a new report.</li>
+</ul>
+<h3>Selection lists</h3>
+<p>Test object, name / department, test plan and supplier offer a list to choose from. Maintain
+it with <b>Edit lists …</b> (add, change with a double-click, delete, sort).</p>
+<ul>
+<li><b>Test object / article</b> and <b>name / department</b>: any text can be typed in. It is
+added to the list when a measurement or a live recording starts, the most recent first.</li>
+<li><b>Test plan / instruction</b> and <b>supplier</b>: fixed lists – only their entries can be
+chosen (<i>–</i> = none), so the same supplier is always spelt the same way.</li>
+<li>The lists are the file <code>lists.json</code> in the data folder of the program, next to the
+test profiles.</li>
 </ul>
 <h3>Saved automatically</h3>
 <p>During the measurement the readings are written continuously to a CSV file in the storage
@@ -387,7 +407,8 @@ folder, so nothing is lost if the program or the PC crashes. At the end (also af
 <code>20261214_133417_Cable-reel-196R226.csv</code> and <code>.txt</code>. Without a chosen folder,
 both go to the autosave folder of the program. If the chosen folder is not available (e.g. a
 network drive), the autosave folder is used instead and the log says so.</p>
-<p>The <b>report</b> fits on one page: heading with name and date, name / department, goal, note,
+<p>The <b>report</b> fits on one page: heading with name and date, name / department, purpose,
+test plan, a unique <b>measurement ID</b>, goal / question, note, incoming inspection / QA,
 setup (test object, ambient temperature, instruments), settings (procedure; function, range and
 resolution per instrument) and the results x̄ ± u per object with the confidence level, plus the
 name of the CSV file with the single readings.</p>
@@ -395,8 +416,9 @@ name of the CSV file with the single readings.</p>
 <ul>
 <li><b>CSV</b>: one line per reading – date, time, step, point, ID, label, port, function, range,
 resolution, reading (rounded to the digits), unit, optionally calculated value, status and raw
-value. If an ambient temperature was entered, it follows as the last column. Format: German
-(semicolon, decimal comma – opens directly in German Excel) or international.</li>
+value. If an ambient temperature was entered, it follows as the last column. The other texts of
+the card Report are only in the reports. Format: German (semicolon, decimal comma – opens
+directly in German Excel) or international.</li>
 <li><b>Detailed report (TXT)</b>: all settings of every instrument, the measurement result
 x̄ ± u with all intermediate values, summary and all readings.</li>
 <li><b>Chart as PNG</b>: saves the current chart (all instruments, time of day on the x axis) as
@@ -446,8 +468,9 @@ Keysight 34401A über RS-232.</p>
 wählen, welche messen.</li>
 <li><b>Geräteeinstellungen</b> (Mitte): ein Reiter pro Gerät – Funktion, Bereich, Digits, Math,
 Auswertung, Trigger.</li>
-<li><b>Protokoll</b> (links): Name der Messung, Prüfling, Ziel, Notiz, Umgebungstemperatur,
-Name / Abteilung und der Ablageordner.</li>
+<li><b>Protokoll</b> (links): Name und Zweck der Messung, Ziel / Fragestellung, Prüfling,
+Prüfplan, Angaben zum Wareneingang, Notiz, Umgebungstemperatur, Name / Abteilung und der
+Ablageordner.</li>
 <li><b>Messablauf</b> (links): Dauer, Intervall, fortlaufende Messung oder Messreihe (Loop). Dann
 <i>Messung starten</i>.</li>
 <li><b>Live-Messwerte</b> (rechts): große Anzeige, Diagramm, Tabelle, Übersicht, Protokoll.</li>
@@ -721,8 +744,9 @@ Pause.</li>
 </ol>
 <p>Der Reiter <b>Übersicht</b> zeigt je Objekt eine Zeile mit n, x̄, s, s(x̄), t, h, u und dem
 Ergebnis x̄ ± u. Das Protokoll listet die Ergebnisse in derselben Reihenfolge.</p>
-<p>Was und warum gemessen wird (Name, Prüfling, Ziel, Notiz, Umgebungstemperatur), steht vor dem
-Start in der Karte <b>Protokoll</b> – siehe <i>Protokoll & Dateien</i>.</p>
+<p>Was und warum gemessen wird (Name, Zweck, Ziel, Prüfling, Prüfplan, Notiz,
+Umgebungstemperatur), steht vor dem Start in der Karte <b>Protokoll</b> – siehe
+<i>Protokoll & Dateien</i>.</p>
 <h3>Messen bis stabil</h3>
 <p>Statt einer festen Dauer misst jedes Gerät, bis sich die Werte beruhigt haben: Die Spannweite
 (Max − Min) der letzten N Messwerte muss innerhalb einer Grenze liegen – in % vom Messwert oder
@@ -802,8 +826,9 @@ unten <i>*** DEMO – SIMULIERTE MESSWERTE, KEINE ECHTE MESSUNG ***</i>.</li>
         ("Prüfprofile", """
 <h2>Prüfprofile</h2>
 <p>Ein Prüfprofil speichert eine komplette Einrichtung unter einem Namen: Betriebsart, Dauer,
-Intervall, Objektliste, „bis stabil“-Einstellungen, CSV-Format, das Ziel des Protokolls und die
-Einstellungen jedes Geräts (Funktion, Bereich, Digits, Math, Auswertung, Trigger).</p>
+Intervall, Objektliste, „bis stabil“-Einstellungen, CSV-Format, Zweck, Ziel / Fragestellung und
+Prüfplan des Protokolls und die Einstellungen jedes Geräts (Funktion, Bereich, Digits, Math,
+Auswertung, Trigger).</p>
 <ul>
 <li><b>Speichern …</b> sichert die aktuelle Einrichtung (ein vorhandener Name wird nach Rückfrage
 überschrieben).</li>
@@ -812,7 +837,8 @@ derselben Kennung; ist es nicht angeschlossen, werden die Einstellungen der Reih
 übrigen Geräte verteilt.</li>
 <li>Der Name des aktiven Profils steht im Protokoll.</li>
 <li>Profile sind JSON-Dateien im Profilordner (📁) und lassen sich auf andere Rechner
-kopieren.</li>
+kopieren. Jedes Profil hat eine eigene Kennung und eine Revisionsnummer, die bei jedem erneuten
+Speichern hochzählt. Profile früherer Versionen lassen sich weiterhin laden.</li>
 </ul>"""),
         ("Protokoll & Dateien", """
 <h2>Protokoll & Dateien</h2>
@@ -820,14 +846,32 @@ kopieren.</li>
 eintragen; während der Messung ist sie gesperrt.</p>
 <ul>
 <li><b>Name der Messung</b> – Überschrift des Protokolls und Teil der Dateinamen.</li>
-<li><b>Prüfling</b>, <b>Ziel</b> (welche Frage soll beantwortet werden?), <b>Notiz</b> (wieso und
-weshalb wird gemessen?).</li>
+<li><b>Zweck der Messung</b>: Wareneingangskontrolle, QS-Prüfung, Entwicklung, Kalibrierung,
+Sonstiges – oder <i>keine Angabe</i>.</li>
+<li><b>Ziel / Fragestellung</b> (optional): Welche Frage soll beantwortet werden?</li>
+<li><b>Prüfling / Artikel</b> und <b>Prüfplan / Prüfanweisung</b>.</li>
+<li><b>Wareneingang / QS</b>: <b>Lieferant</b>, <b>Bestell-/Lieferschein-Nr.</b> und
+<b>Charge / Los</b> – stehen nur im Protokoll, wenn etwas eingetragen ist.</li>
+<li><b>Notiz</b> (wieso und weshalb wird gemessen?).</li>
 <li><b>Umgebungstemperatur</b> (optional): wird von Hand eingetragen und nur dokumentiert – im
 Protokoll und als letzte CSV-Spalte; damit wird nichts berechnet. Hinweis: Die
 Genauigkeitsangaben des Geräts gelten bei 18–28 °C.</li>
-<li><b>Name / Abteilung</b> und der <b>Ablageordner</b> bleiben für den nächsten Start erhalten,
-das Ziel gehört zum Prüfprofil. Name, Prüfling, Notiz und Temperatur beginnen leer, damit kein
-alter Wert in ein neues Protokoll rutscht.</li>
+<li><b>Name / Abteilung</b> und der <b>Ablageordner</b> bleiben für den nächsten Start erhalten;
+Zweck, Ziel und Prüfplan gehören zum Prüfprofil. Name, Prüfling, Lieferant, Bestellnummer,
+Charge, Notiz und Temperatur beginnen leer, damit kein alter Wert in ein neues Protokoll
+rutscht.</li>
+</ul>
+<h3>Auswahllisten</h3>
+<p>Prüfling, Name / Abteilung, Prüfplan und Lieferant bieten eine Liste zur Auswahl. Gepflegt wird
+sie mit <b>Listen bearbeiten …</b> (hinzufügen, per Doppelklick ändern, löschen, sortieren).</p>
+<ul>
+<li><b>Prüfling / Artikel</b> und <b>Name / Abteilung</b>: Beliebiger Text kann eingetippt werden.
+Er wird beim Start einer Messung oder Live-Aufnahme in die Liste aufgenommen, der neueste
+zuerst.</li>
+<li><b>Prüfplan / Prüfanweisung</b> und <b>Lieferant</b>: feste Listen – nur ihre Einträge sind
+wählbar (<i>–</i> = keiner), damit derselbe Lieferant immer gleich geschrieben ist.</li>
+<li>Die Listen sind die Datei <code>lists.json</code> im Datenordner des Programms, neben den
+Prüfprofilen.</li>
 </ul>
 <h3>Automatisch gespeichert</h3>
 <p>Während der Messung werden die Messwerte fortlaufend als CSV im Ablageordner gespeichert – bei
@@ -838,7 +882,8 @@ gewählten Ordner landet beides im Sicherungsordner des Programms. Ist der gewä
 erreichbar (z. B. Netzlaufwerk), wird stattdessen der Sicherungsordner benutzt, und das Protokoll
 der Oberfläche meldet es.</p>
 <p>Das <b>Protokoll</b> passt auf eine Seite: Überschrift mit Name und Datum, Name / Abteilung,
-Ziel, Notiz, Messaufbau (Prüfling, Umgebungstemperatur, Geräte), Messeinstellungen (Ablauf;
+Zweck, Prüfplan, eine eindeutige <b>Mess-ID</b>, Ziel / Fragestellung, Notiz, Wareneingang / QS,
+Messaufbau (Prüfling, Umgebungstemperatur, Geräte), Messeinstellungen (Ablauf;
 Funktion, Bereich und Auflösung je Gerät) und die Ergebnisse x̄ ± u je Messobjekt mit
 Vertrauensniveau, dazu der Name der CSV-Datei mit den Einzelwerten.</p>
 <h3>Export</h3>
@@ -846,7 +891,8 @@ Vertrauensniveau, dazu der Name der CSV-Datei mit den Einzelwerten.</p>
 <li><b>CSV</b>: eine Zeile je Messwert – Datum, Uhrzeit, Schritt, Messpunkt, Kennung,
 Bezeichnung, Port, Funktion, Bereich, Auflösung, Messwert (auf die Digits gerundet), Einheit,
 optional berechneter Wert, Status und Rohwert. Wurde eine Umgebungstemperatur eingetragen, folgt
-sie als letzte Spalte. Format: Deutsch (Semikolon, Dezimalkomma – öffnet direkt in deutschem
+sie als letzte Spalte. Die übrigen Texte der Karte Protokoll stehen nur in den Protokollen.
+Format: Deutsch (Semikolon, Dezimalkomma – öffnet direkt in deutschem
 Excel) oder international.</li>
 <li><b>Ausführliches Protokoll (TXT)</b>: alle Einstellungen jedes Geräts, das Messergebnis
 x̄ ± u samt allen Zwischenwerten, Übersicht und alle Messwerte.</li>

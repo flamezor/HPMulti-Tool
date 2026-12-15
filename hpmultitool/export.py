@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import re
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -33,6 +34,17 @@ STATUS_TEXT = {"OK": N_("OK"), "OVERLOAD": N_("OVERLOAD"), "LOW": N_("BELOW LIMI
 DEMO_MARK = N_("*** DEMO – SIMULATED READINGS, NOT A REAL MEASUREMENT ***")
 DEMO_FILE_PREFIX = "DEMO_"
 DEMO_MODE_VALUE = "DEMO"
+
+
+# Purpose of the measurement (card "Report"); "" = not specified.
+PURPOSES = [("", N_("not specified")), ("incoming", N_("Incoming inspection")),
+            ("qa", N_("QA test")), ("development", N_("Development")),
+            ("calibration", N_("Calibration")), ("other", N_("Other"))]
+
+
+def purpose_text(key: str) -> str:
+    """Readable purpose; '' if not specified (or unknown)."""
+    return tr(dict(PURPOSES)[key]) if key and key in dict(PURPOSES) else ""
 
 
 def status_text(status: str) -> str:
@@ -86,11 +98,18 @@ class MeasurementRecord:
     loop: bool = False
     profile: str = ""
     stability: object = None     # acquisition.Stability or None
-    # what, why and by whom (card "Report"); only documented
+    # what, why and by whom (card "Report"); only documented, in the reports - not in the CSV
     title: str = ""
-    test_object: str = ""
-    goal: str = ""
+    test_object: str = ""        # test object / article
+    goal: str = ""               # goal / question (free text)
     operator: str = ""
+    purpose: str = ""            # key of PURPOSES
+    test_plan: str = ""          # test plan / instruction
+    supplier: str = ""
+    order_number: str = ""       # order or delivery note number
+    batch: str = ""              # batch / lot
+    # unique ID of this measurement (UUID), written to the reports
+    measurement_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     live: bool = False           # recorded in live mode
     demo: bool = False           # simulated instruments (demo mode): marked in every file
 
@@ -277,39 +296,49 @@ def evaluation_lines(rec: DeviceRecord) -> list[tuple[str, str]]:
     return lines
 
 
+TXT_LABEL_WIDTH = 22   # label column of the detailed report header
+
+
 def write_txt(record: MeasurementRecord, path: Path) -> None:
     out = io.StringIO()
     line = "=" * 92
     out.write(f"{line}\n{APP_NAME} {__version__} – {tr('Measurement report')}\n{line}\n")
     if record.demo:
         out.write(f"{tr(DEMO_MARK)}\n{line}\n")
+    w = TXT_LABEL_WIDTH
     for label, value in ((tr("Measurement:"), record.title),
+                         (tr("Measurement ID:"), record.measurement_id),
                          (tr("Name / department:"), record.operator),
+                         (tr("Purpose:"), purpose_text(record.purpose)),
+                         (tr("Goal / question:"), record.goal),
+                         (tr("Test plan:"), record.test_plan),
                          (tr("Test object:"), record.test_object),
-                         (tr("Goal:"), record.goal)):
+                         (tr("Supplier:"), record.supplier),
+                         (tr("Order/delivery no.:"), record.order_number),
+                         (tr("Batch / lot:"), record.batch)):
         if value:
-            out.write(f"{label:<18}{value}\n")
+            out.write(f"{label:<{max(w, len(label) + 1)}}{value}\n")
     if record.started_at:
-        out.write(f"{tr('Start:'):<18}{record.started_at:%d.%m.%Y %H:%M:%S}\n")
+        out.write(f"{tr('Start:'):<{w}}{record.started_at:%d.%m.%Y %H:%M:%S}\n")
     if record.finished_at:
-        out.write(f"{tr('End:'):<18}{record.finished_at:%d.%m.%Y %H:%M:%S}\n")
-    out.write(f"{tr('Interval:'):<18}{_interval_text(record)}\n")
+        out.write(f"{tr('End:'):<{w}}{record.finished_at:%d.%m.%Y %H:%M:%S}\n")
+    out.write(f"{tr('Interval:'):<{w}}{_interval_text(record)}\n")
     label = tr("Duration per step:") if record.loop else tr("Duration:")
-    out.write(f"{label:<18}{_duration_text(record)}\n")
+    out.write(f"{label:<{w}}{_duration_text(record)}\n")
     if record.loop:
-        out.write(f"{tr('Mode:'):<18}{tr('Measurement series (loop)')}\n")
+        out.write(f"{tr('Mode:'):<{w}}{tr('Measurement series (loop)')}\n")
     if record.stability is not None:
         st = record.stability
         limit = localize_number(f"{st.limit:g}") + (" %" if st.relative else "")
-        out.write(f"{tr('Until stable:'):<18}"
+        out.write(f"{tr('Until stable:'):<{w}}"
                   f"{tr('spread of the last {n} readings ≤ {limit}', n=st.window, limit=limit)}\n")
     if record.profile:
-        out.write(f"{tr('Test profile:'):<18}{record.profile}\n")
+        out.write(f"{tr('Test profile:'):<{w}}{record.profile}\n")
     if record.ambient_temperature is not None:
         temperature = localize_number(f"{record.ambient_temperature:g}")
-        out.write(f"{tr('Ambient temp.:'):<18}{temperature} °C\n")
+        out.write(f"{tr('Ambient temp.:'):<{w}}{temperature} °C\n")
     if record.note:
-        out.write(f"{tr('Note:'):<18}{record.note}\n")
+        out.write(f"{tr('Note:'):<{w}}{record.note}\n")
 
     # summary table (useful for loops and multiple devices)
     if len(record.devices) > 1:
@@ -453,9 +482,24 @@ def write_report(record: MeasurementRecord, path: Path, csv_name: str = "") -> N
     if record.operator:
         out.write(f"{tr('Name / department:'):<23}{record.operator}\n")
     out.write(f"{tr('Date:'):<23}{_period_text(record)}\n")
-    for heading, text in ((tr("Goal"), record.goal), (tr("Notes"), record.note)):
+    for label, value in ((tr("Purpose:"), purpose_text(record.purpose)),
+                         (tr("Test plan:"), record.test_plan)):
+        if value:
+            out.write(f"{label:<{max(23, len(label) + 1)}}{value}\n")
+    out.write(f"{tr('Measurement ID:'):<23}{record.measurement_id}\n")
+    for heading, text in ((tr("Goal / question"), record.goal), (tr("Notes"), record.note)):
         if text:
             out.write(f"\n{heading.upper()}\n  {text}\n")
+    incoming = [(label, value) for label, value in ((tr("Supplier:"), record.supplier),
+                                                    (tr("Order/delivery no.:"),
+                                                     record.order_number),
+                                                    (tr("Batch / lot:"), record.batch))
+                if value]
+    if incoming:   # only when something was entered
+        out.write(f"\n{tr('Incoming inspection / QA').upper()}\n")
+        width = max(21, *(len(label) + 1 for label, _ in incoming))
+        for label, value in incoming:
+            out.write(f"  {label:<{width}}{value}\n")
 
     out.write(f"\n{tr('Setup').upper()}\n")
     label_width = 21

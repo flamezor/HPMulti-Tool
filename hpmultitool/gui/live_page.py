@@ -664,6 +664,7 @@ class LivePage(QWidget):
             return
         if not self.running:
             return
+        self.main.remember_report_entries()
         self.record = MeasurementRecord([], float(self.rate.currentData() or 0), None,
                                         started_at=datetime.now().astimezone(),
                                         profile=self.main.current_profile, live=True,

@@ -590,6 +590,7 @@ class MainWindow(QMainWindow):
         else:
             steps = [selected]
         self._store_settings()
+        self.remember_report_entries()
 
         record = MeasurementRecord([], plan.interval, plan.duration, loop=loop,
                                    profile=self.current_profile, stability=plan.stability,
@@ -601,6 +602,11 @@ class MainWindow(QMainWindow):
         loop_state = (LoopState(steps, self.plan_card.advance.currentData(),
                                 self.plan_card.pause.value()) if loop else None)
         self.runner.start(steps, plan, record, writer, loop_state)
+
+    def remember_report_entries(self):
+        """Typed test objects and names go into their selection lists."""
+        if not self.report_card.remember_entries():
+            self.log_message(tr("The selection lists could not be saved."), "warn")
 
     def file_stem(self, record: MeasurementRecord, ids: list[str], live: bool = False) -> str:
         """File name without extension: time stamp and measurement name (else the IDs).
@@ -666,7 +672,7 @@ class MainWindow(QMainWindow):
             return
         plan = self.plan_card.profile_data()
         plan["csv_format"] = self.csv_format
-        plan["goal"] = self.report_card.goal.text().strip()
+        plan.update(self.report_card.profile_data())    # purpose, goal, test plan
         devices = [{"id": row.info.label, "use": row.use.isChecked(),
                     "config": self.panels[row.info.port].config().to_dict()} for row in self.rows]
         try:
@@ -683,8 +689,7 @@ class MainWindow(QMainWindow):
         self.plan_card.apply_profile(plan)
         if plan.get("csv_format"):
             self.export_card.select_format(plan["csv_format"])
-        if "goal" in plan:
-            self.report_card.goal.setText(str(plan["goal"] or ""))
+        self.report_card.apply_profile(plan)
 
         mapping = assign_configs(profile["devices"], [row.info.label for row in self.rows])
         for row in self.rows:

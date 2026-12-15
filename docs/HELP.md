@@ -29,8 +29,9 @@ multimeters connected over RS-232.</p>
 should measure.</li>
 <li><b>Instrument settings</b> (middle): one tab per instrument – function, range, digits, math,
 evaluation, trigger.</li>
-<li><b>Report</b> (left): name of the measurement, test object, goal, note, ambient temperature,
-name / department and the storage folder.</li>
+<li><b>Report</b> (left): name and purpose of the measurement, goal / question, test object,
+test plan, incoming inspection details, note, ambient temperature, name / department and the
+storage folder.</li>
 <li><b>Measurement</b> (left): duration, interval, continuous measurement or measurement series
 (loop). Then <i>Start measurement</i>.</li>
 <li><b>Live readings</b> (right): large display, chart, table, summary, log.</li>
@@ -296,8 +297,9 @@ objects is not measured.</li>
 </ol>
 <p>The <b>Overview</b> tab lists one line per object with n, x̄, s, s(x̄), t, h, u and the result
 x̄ ± u. The report lists the results in the same order.</p>
-<p>What is measured and why (name, test object, goal, note, ambient temperature) is entered in
-the card <b>Report</b> before the start – see <i>Report & files</i>.</p>
+<p>What is measured and why (name, purpose, goal, test object, test plan, note, ambient
+temperature) is entered in the card <b>Report</b> before the start – see
+<i>Report & files</i>.</p>
 <h3>Measure until stable</h3>
 <p>Instead of a fixed duration, each instrument measures until its readings have settled: the
 spread (max − min) of the last N readings must be within a limit, either in % of the reading or
@@ -380,8 +382,8 @@ bottom.</li>
 ## Test profiles
 
 <p>A test profile stores a complete setup under a name: mode, duration, interval, object list,
-“until stable” settings, CSV format, the goal of the report and the settings of every instrument
-(function, range, digits, math, evaluation, trigger).</p>
+“until stable” settings, CSV format, purpose, goal / question and test plan of the report and
+the settings of every instrument (function, range, digits, math, evaluation, trigger).</p>
 <ul>
 <li><b>Save …</b> stores the current setup (an existing name is overwritten after
 confirmation).</li>
@@ -389,7 +391,9 @@ confirmation).</li>
 same ID; if it is not connected, the settings are given to the remaining instruments in
 order.</li>
 <li>The active profile name is written to the report.</li>
-<li>Profiles are JSON files in the profile folder (📁) and can be copied to other computers.</li>
+<li>Profiles are JSON files in the profile folder (📁) and can be copied to other computers.
+Every profile has its own ID and a revision number that goes up each time it is saved again.
+Profiles of earlier versions can still be loaded.</li>
 </ul>
 
 ## Report & files
@@ -398,14 +402,30 @@ order.</li>
 locked while measuring.</p>
 <ul>
 <li><b>Name of the measurement</b> – heading of the report and part of the file names.</li>
-<li><b>Test object</b>, <b>goal</b> (which question should be answered?), <b>note</b> (why is it
-measured?).</li>
+<li><b>Purpose of the measurement</b>: incoming inspection, QA test, development, calibration,
+other – or <i>not specified</i>.</li>
+<li><b>Goal / question</b> (optional): which question should be answered?</li>
+<li><b>Test object / article</b> and <b>test plan / instruction</b>.</li>
+<li><b>Incoming inspection / QA</b>: <b>supplier</b>, <b>order / delivery note no.</b> and
+<b>batch / lot</b> – only in the report if something was entered.</li>
+<li><b>Note</b> (why is it measured?).</li>
 <li><b>Ambient temperature</b> (optional): typed in by hand and only documented – in the report
 and as the last CSV column; nothing is calculated with it. Note: the instrument's accuracy
 specifications apply at 18–28 °C.</li>
-<li><b>Name / department</b> and the <b>storage folder</b> are kept for the next start, the goal
-is part of a test profile. Name, test object, note and temperature start empty, so an old value
-cannot slip into a new report.</li>
+<li><b>Name / department</b> and the <b>storage folder</b> are kept for the next start; purpose,
+goal and test plan are part of a test profile. Name, test object, supplier, order number, batch,
+note and temperature start empty, so an old value cannot slip into a new report.</li>
+</ul>
+<h3>Selection lists</h3>
+<p>Test object, name / department, test plan and supplier offer a list to choose from. Maintain
+it with <b>Edit lists …</b> (add, change with a double-click, delete, sort).</p>
+<ul>
+<li><b>Test object / article</b> and <b>name / department</b>: any text can be typed in. It is
+added to the list when a measurement or a live recording starts, the most recent first.</li>
+<li><b>Test plan / instruction</b> and <b>supplier</b>: fixed lists – only their entries can be
+chosen (<i>–</i> = none), so the same supplier is always spelt the same way.</li>
+<li>The lists are the file <code>lists.json</code> in the data folder of the program, next to the
+test profiles.</li>
 </ul>
 <h3>Saved automatically</h3>
 <p>During the measurement the readings are written continuously to a CSV file in the storage
@@ -414,7 +434,8 @@ folder, so nothing is lost if the program or the PC crashes. At the end (also af
 <code>20261214_133417_Cable-reel-196R226.csv</code> and <code>.txt</code>. Without a chosen folder,
 both go to the autosave folder of the program. If the chosen folder is not available (e.g. a
 network drive), the autosave folder is used instead and the log says so.</p>
-<p>The <b>report</b> fits on one page: heading with name and date, name / department, goal, note,
+<p>The <b>report</b> fits on one page: heading with name and date, name / department, purpose,
+test plan, a unique <b>measurement ID</b>, goal / question, note, incoming inspection / QA,
 setup (test object, ambient temperature, instruments), settings (procedure; function, range and
 resolution per instrument) and the results x̄ ± u per object with the confidence level, plus the
 name of the CSV file with the single readings.</p>
@@ -422,8 +443,9 @@ name of the CSV file with the single readings.</p>
 <ul>
 <li><b>CSV</b>: one line per reading – date, time, step, point, ID, label, port, function, range,
 resolution, reading (rounded to the digits), unit, optionally calculated value, status and raw
-value. If an ambient temperature was entered, it follows as the last column. Format: German
-(semicolon, decimal comma – opens directly in German Excel) or international.</li>
+value. If an ambient temperature was entered, it follows as the last column. The other texts of
+the card Report are only in the reports. Format: German (semicolon, decimal comma – opens
+directly in German Excel) or international.</li>
 <li><b>Detailed report (TXT)</b>: all settings of every instrument, the measurement result
 x̄ ± u with all intermediate values, summary and all readings.</li>
 <li><b>Chart as PNG</b>: saves the current chart (all instruments, time of day on the x axis) as
