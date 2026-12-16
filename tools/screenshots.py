@@ -34,11 +34,13 @@ REPORT_TEXTS = {
     "en": {"title": "Cable reel 196R226 – core symmetry", "test_object": "Cable reel 196R226",
            "goal": "Are the core resistances symmetric enough for 3-wire Pt100?",
            "note": "Incoming inspection, new reel from the supplier.",
-           "operator": "J. Doe / Test lab", "temperature": "21.5"},
+           "operator": "J. Doe / Test lab", "temperature": "21.5",
+           "order_number": "PO 4500123456", "batch": "L2026-48"},
     "de": {"title": "Kabelrolle 196R226 – Adernsymmetrie", "test_object": "Kabelrolle 196R226",
            "goal": "Sind die Adernwiderstände symmetrisch genug für 3-Leiter-Pt100?",
            "note": "Eingangsprüfung, neue Rolle vom Lieferanten.",
-           "operator": "M. Muster / Prüffeld", "temperature": "21,5"},
+           "operator": "M. Muster / Prüffeld", "temperature": "21,5",
+           "order_number": "BE 4500123456", "batch": "L2026-48"},
 }
 
 
@@ -80,32 +82,16 @@ def main() -> int:
         wait(until=lambda: len(window.rows) == 2)
         return window
 
-    # 1. Continuous measurement: 4-wire resistance and DC voltage
-    window = new_window()
-    first, second = (window.panels[row.info.port] for row in window.rows)
-    first.function.select_data("FRES")
-    first.label_edit.setText("Shunt")
-    second.function.select_data("VOLT:DC")
-    window.plan_card.duration.set_seconds(60)
-    window.plan_card.interval.set_seconds(0.5)
-    window.report_card.title.setText("Shunt 100 Ω")
-    window.report_card.temperature.setText(REPORT_TEXTS[args.lang]["temperature"])
-    window.start_measurement()
-    wait(12)
-    window.sidebar_scroll.ensureWidgetVisible(window.plan_card.progress)
-    shot(window, "main")
-    window.runner.stop()
-    wait(until=lambda: not window.runner.busy)
-    window.close()
-
-    # 2. Measurement series over the cores of a cable, one list per instrument
+    # 1. Measurement: series over the cores of a cable, one list per instrument
     window = new_window()
     for panel in window.panels.values():
         panel.function.select_data("FRES")
     report = window.report_card
     texts = REPORT_TEXTS[args.lang]
     report.set_folder(Path(_TMP) / ("Measurements" if args.lang == "en" else "Messungen"))
-    for name in ("title", "test_object", "goal", "note", "operator", "temperature"):
+    report.purpose.select_data("incoming")
+    for name in ("title", "test_object", "goal", "note", "operator", "temperature",
+                 "order_number", "batch"):
         getattr(report, name).setText(texts[name])
         getattr(report, name).setCursorPosition(0)
     card = window.plan_card
@@ -126,7 +112,7 @@ def main() -> int:
         wait(until=lambda: not banner.measure_button.isEnabled(), timeout=5)
     wait(until=lambda: banner.measure_button.isEnabled())
     window.results.tabs.setCurrentWidget(window.results.summary_table)
-    shot(window, "loop")
+    shot(window, "main")
     window.runner.end_series()
     wait(until=lambda: not window.runner.busy)
     window.close()
@@ -146,6 +132,30 @@ def main() -> int:
     wait(10)
     shot(window, "live")
     page.shutdown()
+    window.close()
+
+    # 3. Settings: editing the workspaces (dialog over the dimmed window)
+    from PySide6.QtGui import QColor, QPainter
+    from hpmultitool.gui.workspace_dialog import WorkspaceDialog
+    window = new_window()
+    dialog = WorkspaceDialog(window.workspaces, window)
+    dialog.resize(900, 820)
+    dialog.show()
+    wait(0.5)
+    picture = window.grab()
+    painter = QPainter(picture)
+    painter.fillRect(picture.rect(), QColor(0, 0, 0, 150))
+    front = dialog.grab()
+    left = (picture.width() - front.width()) // 2
+    top = (picture.height() - front.height()) // 2
+    painter.drawPixmap(left, top, front)
+    painter.setPen(QColor("#2dd4bf"))
+    painter.drawRect(left - 1, top - 1, front.width() + 1, front.height() + 1)
+    painter.end()
+    path = ROOT / "docs" / f"screenshot-settings{suffix}.png"
+    picture.save(str(path))
+    print(f"wrote {path.relative_to(ROOT)}")
+    dialog.close()
     window.close()
     return 0
 

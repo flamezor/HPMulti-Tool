@@ -1,34 +1,45 @@
-PROTOKOLL  Kabelrolle 196R226 – Adernsymmetrie                  14.12.2026
+PROTOKOLL  Kabelrolle 196R226 – Adernsymmetrie                  16.12.2026
 ==========================================================================
-Name / Abteilung:      M. Muster / Prüffeld
-Datum:                 14.12.2026, 17:05 – 17:05
+*** DEMO – SIMULIERTE MESSWERTE, KEINE ECHTE MESSUNG ***
 
-ZIEL
+Name / Abteilung:      M. Muster / Prüffeld
+Datum:                 16.12.2026, 09:56 – 09:56
+Arbeitsbereich:        Experte
+Zweck:                 Wareneingangskontrolle
+Mess-ID:               cdf8baf2-2c76-4386-9475-331a924fab7d
+
+ZIEL / FRAGESTELLUNG
   Sind die Adernwiderstände symmetrisch genug für 3-Leiter-Pt100?
 
 NOTIZ
   Eingangsprüfung, neue Rolle vom Lieferanten.
 
+WARENEINGANG / QS
+  Bestell-/Liefer-Nr.: BE 4500123456
+  Charge / Los:        L2026-48
+
 MESSAUFBAU
   Prüfling:            Kabelrolle 196R226
   Umgebungstemperatur: 21,5 °C
-  Geräte:              DMM-1  HP 34401A (Firmware 10-5-2)
-                       DMM-2  HP 34401A (Firmware 10-5-2)
+  Geräte:              Demo-1 HP 34401A (Firmware 10-5-2)
+                       Demo-2 HP 34401A (Firmware 10-5-2)
 
 MESSEINSTELLUNGEN
   Ablauf:  Messreihe mit 2 Schritten, je Schritt 2 s, Intervall 0,5 s
-  DMM-1:   Widerstand 4-Leiter (Ω4W), Messbereich Auto, 6½ Digits · schnell (10 NPLC)
-  DMM-2:   Widerstand 4-Leiter (Ω4W), Messbereich Auto, 6½ Digits · schnell (10 NPLC)
+  Demo-1:  Widerstand 4-Leiter (Ω4W), Messbereich Auto, 6½ Digits · schnell (10 NPLC)
+  Demo-2:  Widerstand 4-Leiter (Ω4W), Messbereich Auto, 6½ Digits · schnell (10 NPLC)
 
 ERGEBNISSE  (x̄ ± u, Vertrauensniveau 68,3 % (1 σ))
-  Messobjekt  Gerät  n  Ergebnis
-  rot         DMM-1  5  (108,645 ± 0,021) Ω
-  gelb        DMM-2  5  (108,645 ± 0,021) Ω
-  schwarz     DMM-1  5  (108,645 ± 0,021) Ω
-  weiß        DMM-2  5  (108,645 ± 0,021) Ω
+  Messobjekt  Gerät   n  Ergebnis
+  rot         Demo-1  5  (108,645 ± 0,021) Ω
+  gelb        Demo-2  5  (108,645 ± 0,021) Ω
+  schwarz     Demo-1  5  (108,645 ± 0,021) Ω
+  weiß        Demo-2  5  (108,645 ± 0,021) Ω
 
   u = t·s(x̄) + h
   h = Gerätefehler laut Datenblatt, 1 Jahr nach Kalibrierung (23 °C ± 5 °C)
-  Einzelwerte: 20261214_170504_Kabelrolle-196R226-Adernsymmetrie.csv
+  Einzelwerte: DEMO_20261216_095644_Kabelrolle-196R226-Adernsymmetrie.csv
+
+*** DEMO – SIMULIERTE MESSWERTE, KEINE ECHTE MESSUNG ***
 ==========================================================================
-HPMulti-Tool 0.1.4
+HPMulti-Tool 0.1.5

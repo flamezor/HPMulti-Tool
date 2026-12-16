@@ -5,10 +5,17 @@ Läuft unter Linux und Windows (Python 3.10+, Qt/PySide6). Oberfläche auf Deuts
 
 *English version: [README.md](README.md)*
 
-![Hauptfenster mit zwei Geräten](docs/screenshot-main.de.png)
+![Messreihe mit zwei Geräten: Übersicht der Ergebnisse x̄ ± u](docs/screenshot-main.de.png)
 
 ## Funktionen
 
+- **Arbeitsbereiche** für Wareneingang, QS, Entwicklung und Experte: jeder zeigt nur, was die
+  Aufgabe braucht, belegt den Zweck vor und legt fest, welche Protokollfelder Pflicht sind und
+  ob ein Prüfprofil geladen sein muss; bearbeiten lassen sie sich im Arbeitsbereich *Experte*
+- **Demo-Modus**, in der Kopfzeile umschaltbar: simulierte Geräte mit einstellbaren Signalen
+  (Wert und Einheit für jede Funktion, Rauschen, Drift, Einschwingen, Overload, offener Eingang),
+  um Profile ohne Hardware einzurichten; jede Datei, jedes Diagramm und das Fenster sind deutlich
+  mit *DEMO* markiert
 - Ein oder mehrere Multimeter gleichzeitig – was angeschlossen ist, wird automatisch erkannt
 - Alle Messfunktionen des 34401A mit ihren Einstellungen per Dropdown
   (Bereich, Digits/NPLC, Autozero, Eingangswiderstand, AC-Filter, Gate-Zeit)
@@ -20,16 +27,24 @@ Läuft unter Linux und Windows (Python 3.10+, Qt/PySide6). Oberfläche auf Deuts
   abschaltbar. Optional lineare Umrechnung mit eigener Einheit oder Wert pro Leitungslänge
 - **Messreihe (Loop)**: mehrere Objekte nacheinander messen, z. B. die Adern eines Kabels
   (rot, gelb, schwarz, …) – mit Anschlusshinweis, Wiederholen/Überspringen und Übersichtstabelle
+- **Messreihe pausieren und fortsetzen** (Strg+S / Strg+O): die Geräte werden freigegeben; die
+  Messreihe geht später – auch nach einem Neustart – in derselben CSV-Datei weiter, nachdem
+  geprüft wurde, dass dieselben Geräte angeschlossen sind
 - **Messen bis stabil**: jedes Gerät hört auf, sobald seine letzten N Messwerte innerhalb einer
   Grenze liegen; deren Mittelwert ist der Endwert
 - **Prüfprofile**: komplette Einrichtung (Messablauf + Einstellungen aller Geräte) unter einem
-  Namen speichern und laden
+  Namen speichern und laden, z. B. eines je Artikelnummer; mit Profil-Kennung und Revision
+- **Pakete**: Prüfprofile, Arbeitsbereiche, Auswahllisten und Vorlagen als eine Zip-Datei
+  exportieren und auf anderen Rechnern importieren – Wareneingang und QS übernehmen nur die
+  Profile; vor jedem Import wird gesichert
 - Live-Anzeige, Diagramm (Uhrzeit auf der x-Achse, Export als PNG), Tabelle, Übersicht
 - **Live-Modus**: virtuelles Frontpanel pro Gerät – Tasten für Funktion, Bereich und Auflösung,
   Null, Autozero, laufende Min/Max/Ø-Anzeige, rollendes Diagramm; jederzeit aufnehmen
 - **Protokoll**: eine Seite je Messung, aus der hervorgeht, was, wie und warum gemessen wurde –
-  Name, Prüfling, Ziel, Notiz, Umgebungstemperatur, Geräte, Einstellungen und die Ergebnisse
-  x̄ ± u ([Beispiel](docs/report-example.de.txt))
+  Name, Zweck, Prüfling, Prüfplan, Ziel, Lieferant, Bestell- und Chargennummer, Notiz,
+  Umgebungstemperatur, Geräte, Einstellungen, eine eindeutige Mess-ID und die Ergebnisse
+  x̄ ± u ([Beispiel](docs/report-example.de.txt)); Prüfling, Name, Prüfplan und Lieferant kommen
+  aus Auswahllisten
 - **Ablageordner vorher festlegen**: Messwerte (`.csv`, deutsches oder internationales Format)
   und Protokoll (`.txt`) werden dort automatisch gespeichert, die CSV schon fortlaufend während
   der Messung; zusätzlich lassen sich Kopien, ein ausführliches Protokoll und das Diagramm
@@ -41,9 +56,9 @@ Läuft unter Linux und Windows (Python 3.10+, Qt/PySide6). Oberfläche auf Deuts
 - Stopp bricht eine laufende Messung in Sekundenbruchteilen ab
 - Eingebaute Hilfe (F1)
 
-![Messreihe über die Adern eines Kabels, eigene Objektliste je Gerät](docs/screenshot-loop.de.png)
-
 ![Live-Modus: virtuelles Frontpanel je Gerät](docs/screenshot-live.de.png)
+
+![Arbeitsbereiche bearbeiten: was angezeigt wird und welche Protokollfelder Pflicht sind](docs/screenshot-settings.de.png)
 
 ## Start
 
@@ -76,8 +91,9 @@ Voraussetzungen: Benutzer in der Gruppe `dialout`; auf X11-Desktops braucht Qt
 
 Python 3 von python.org installieren, dann `start.bat` doppelklicken.
 
-**Ohne Hardware:** `./start.sh --simulate` bzw. `start.bat --simulate` startet mit zwei
-simulierten Multimetern. `--lang de` / `--lang en` wählt die Sprache (auch im Fenster umschaltbar;
+**Ohne Hardware:** in der Kopfzeile *Demo* einschalten (Arbeitsbereich *Experte*) oder mit
+`./start.sh --simulate` bzw. `start.bat --simulate` starten: zwei simulierte Multimeter antworten
+wie echte. `--lang de` / `--lang en` wählt die Sprache (auch im Fenster umschaltbar;
 Standard ist die Systemsprache).
 
 ## Geräte anschließen
@@ -94,6 +110,8 @@ Standard ist die Systemsprache).
 Die vollständige Hilfe aus dem Programm (**? Hilfe**, F1) gibt es auch hier:
 [docs/HILFE.md](docs/HILFE.md) (Deutsch), [docs/HELP.md](docs/HELP.md) (Englisch).
 
+0. **Arbeitsbereich** – in der Kopfzeile: *Wareneingang*, *QS*, *Entwicklung* oder *Experte*.
+   Er legt fest, was angezeigt wird und was vor dem Start ausgefüllt sein muss.
 1. **Geräte** – beim Start und mit *Geräte suchen* (F5). Per Haken wählen, welche Geräte messen.
    ⚙ öffnet die erweiterten Einstellungen (Kennung, Selbsttest, Fehlerspeicher, …).
 2. **Geräteeinstellungen** – pro Gerät ein Reiter. Es werden nur Optionen angezeigt, die zur
@@ -104,6 +122,11 @@ Die vollständige Hilfe aus dem Programm (**? Hilfe**, F1) gibt es auch hier:
 4. **Protokoll** – vor dem Start: Name der Messung, Prüfling, Ziel, Notiz, Umgebungstemperatur,
    Name / Abteilung und der Ablageordner. CSV und Protokoll werden dort automatisch gespeichert;
    *Export* speichert Kopien, das ausführliche Protokoll und das Diagramm.
+5. **Prüfprofil** – *Laden* übernimmt eine komplette Einrichtung, *Speichern …* sichert sie;
+   📥 importiert die Profile eines Pakets, 📦 in der Kopfzeile (Arbeitsbereich *Experte*)
+   exportiert oder importiert die ganze Einrichtung.
+6. **Pausieren** – *Pause* im Messreihen-Banner (Strg+S) hält nach dem aktuellen Schritt an;
+   *Messreihe fortsetzen …* (Strg+O) öffnet die Sitzungsdatei und macht weiter.
 
 Das Hilfefenster (F1) erklärt alle Funktionen ausführlich.
 
@@ -113,7 +136,11 @@ Das Hilfefenster (F1) erklärt alle Funktionen ausführlich.
 |---|---|---|
 | CSV und Protokoll | Ablageordner (Karte *Protokoll*); Standard `~/.local/share/HPMulti-Tool/measurements` | Ablageordner; Standard `%APPDATA%\HPMulti-Tool\measurements` |
 | Kennungs-Sicherungen | `~/.local/share/HPMulti-Tool/calibration_backups` | `%APPDATA%\HPMulti-Tool\calibration_backups` |
+| Sitzung einer pausierten Messreihe | neben ihrer CSV, gleicher Name mit `.json` | neben ihrer CSV, gleicher Name mit `.json` |
 | Prüfprofile | `~/.local/share/HPMulti-Tool/profiles` | `%APPDATA%\HPMulti-Tool\profiles` |
+| Arbeitsbereiche, Auswahllisten | `~/.local/share/HPMulti-Tool/workspaces.json`, `lists.json` | `%APPDATA%\HPMulti-Tool\workspaces.json`, `lists.json` |
+| Sicherungen vor einem Paket-Import | `~/.local/share/HPMulti-Tool/backups` | `%APPDATA%\HPMulti-Tool\backups` |
+| Demo-Messungen | `/tmp/HPMulti-Tool-Demo` | `%TEMP%\HPMulti-Tool-Demo` |
 | Einstellungen | `~/.config/HPMulti-Tool/HPMulti-Tool.conf` | Registry `HKCU\Software\HPMulti-Tool` |
 
 ## Entwicklung

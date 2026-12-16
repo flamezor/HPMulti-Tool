@@ -1,34 +1,45 @@
-REPORT  Cable reel 196R226 – core symmetry                      14.12.2026
+REPORT  Cable reel 196R226 – core symmetry                      16.12.2026
 ==========================================================================
-Name / department:     J. Doe / Test lab
-Date:                  14.12.2026, 17:04 – 17:04
+*** DEMO – SIMULATED READINGS, NOT A REAL MEASUREMENT ***
 
-GOAL
+Name / department:     J. Doe / Test lab
+Date:                  16.12.2026, 09:56 – 09:56
+Workspace:             Expert
+Purpose:               Incoming inspection
+Measurement ID:        3544c0a0-c776-4275-b06f-fe41affa755c
+
+GOAL / QUESTION
   Are the core resistances symmetric enough for 3-wire Pt100?
 
 NOTES
   Incoming inspection, new reel from the supplier.
 
+INCOMING INSPECTION / QA
+  Order/delivery no.:  PO 4500123456
+  Batch / lot:         L2026-48
+
 SETUP
   Test object:         Cable reel 196R226
   Ambient temperature: 21.5 °C
-  Instruments:         DMM-1  HP 34401A (firmware 10-5-2)
-                       DMM-2  HP 34401A (firmware 10-5-2)
+  Instruments:         Demo-1 HP 34401A (firmware 10-5-2)
+                       Demo-2 HP 34401A (firmware 10-5-2)
 
 SETTINGS
   Procedure:  Measurement series with 2 steps, 2 s per step, interval 0.5 s
-  DMM-1:      Resistance 4-wire (Ω4W), Range Auto, 6½ digits · fast (10 NPLC)
-  DMM-2:      Resistance 4-wire (Ω4W), Range Auto, 6½ digits · fast (10 NPLC)
+  Demo-1:     Resistance 4-wire (Ω4W), Range Auto, 6½ digits · fast (10 NPLC)
+  Demo-2:     Resistance 4-wire (Ω4W), Range Auto, 6½ digits · fast (10 NPLC)
 
 RESULTS  (x̄ ± u, confidence level 68.3 % (1 σ))
   Object  Instrument  n  Result
-  red     DMM-1       5  (108.645 ± 0.021) Ω
-  yellow  DMM-2       5  (108.645 ± 0.021) Ω
-  black   DMM-1       5  (108.645 ± 0.021) Ω
-  white   DMM-2       5  (108.645 ± 0.021) Ω
+  red     Demo-1      5  (108.645 ± 0.021) Ω
+  yellow  Demo-2      5  (108.645 ± 0.021) Ω
+  black   Demo-1      5  (108.645 ± 0.021) Ω
+  white   Demo-2      5  (108.645 ± 0.021) Ω
 
   u = t·s(x̄) + h
   h = instrument error from the data sheet, 1 year after calibration (23 °C ± 5 °C)
-  Single readings: 20261214_170417_Cable-reel-196R226-core-symmetry.csv
+  Single readings: DEMO_20261216_095614_Cable-reel-196R226-core-symmetry.csv
+
+*** DEMO – SIMULATED READINGS, NOT A REAL MEASUREMENT ***
 ==========================================================================
-HPMulti-Tool 0.1.4
+HPMulti-Tool 0.1.5

@@ -6,10 +6,16 @@ German.
 
 *Deutsche Fassung: [README.de.md](README.de.md)*
 
-![Main window with two instruments](docs/screenshot-main.png)
+![Measurement series with two instruments: summary of the results x̄ ± u](docs/screenshot-main.png)
 
 ## Features
 
+- **Workspaces** for incoming goods, QA, development and expert: each shows only what the job
+  needs, presets the purpose and decides which report fields are required and whether a test
+  profile must be loaded; the workspaces can be edited in the workspace *Expert*
+- **Demo mode**, switched in the header: simulated instruments with adjustable signals (value and
+  unit for every function, noise, drift, settling, overload, open input) to set up profiles
+  without hardware; every file, chart and window is clearly marked *DEMO*
 - One or several multimeters at the same time – whatever is connected is detected automatically
 - All measurement functions of the 34401A with their settings in drop-down lists
   (range, digits/NPLC, autozero, input resistance, AC filter, gate time)
@@ -21,15 +27,24 @@ German.
   Optional linear conversion with custom unit or value per cable length
 - **Measurement series (loop)**: measure several objects one after another, e.g. the cores of a
   cable (red, yellow, black, …), with prompts, repeat and skip, and a summary table
+- **Pause and continue a series** (Ctrl+S / Ctrl+O): the instruments are released; the series
+  continues later – also after a restart – in the same CSV file, after a check that the same
+  instruments are connected
 - **Measure until stable**: each instrument stops when its last N readings are within a limit;
   the mean of these readings is the final value
-- **Test profiles**: save and load a complete setup (plan + settings of every instrument) by name
+- **Test profiles**: save and load a complete setup (plan + settings of every instrument) by name,
+  e.g. one per article number; with a profile ID and a revision number
+- **Packages**: export test profiles, workspaces, selection lists and templates as one zip file
+  and import them on other computers – incoming goods and QA import only the profiles; a backup
+  is made before every import
 - Live display, chart (time of day on the x axis, export as PNG), table, summary
 - **Live mode**: virtual front panel per instrument – function, range and resolution keys, null,
   autozero, live min/max/average, rolling chart; record at any time
-- **Report**: one page per measurement saying what was measured, how and why – name, test
-  object, goal, note, ambient temperature, instruments, settings and the results x̄ ± u
-  ([example](docs/report-example.txt))
+- **Report**: one page per measurement saying what was measured, how and why – name, purpose,
+  test object, test plan, goal, supplier, order and batch number, note, ambient temperature,
+  instruments, settings, a unique measurement ID and the results x̄ ± u
+  ([example](docs/report-example.txt)); test object, name, test plan and supplier come from
+  selection lists
 - **Storage folder chosen beforehand**: readings (`.csv`, German or international format) and
   report (`.txt`) are saved there automatically, the CSV continuously during the measurement;
   copies, a detailed report and the chart can be exported in addition
@@ -40,9 +55,9 @@ German.
 - Stop aborts a running reading within fractions of a second
 - Built-in help (F1)
 
-![Measurement series over the cores of a cable, one object list per instrument](docs/screenshot-loop.png)
-
 ![Live mode: virtual front panel per instrument](docs/screenshot-live.png)
+
+![Editing the workspaces: what is shown and which report fields are required](docs/screenshot-settings.png)
 
 ## Getting started
 
@@ -74,8 +89,9 @@ is missing).
 
 Install Python 3 from python.org, then double-click `start.bat`.
 
-**Without hardware:** `./start.sh --simulate` (or `start.bat --simulate`) starts with two
-simulated multimeters. `--lang de` / `--lang en` selects the language (it can also be switched in
+**Without hardware:** switch on *Demo* in the header (workspace *Expert*), or start with
+`./start.sh --simulate` (or `start.bat --simulate`): two simulated multimeters answer like real
+ones. `--lang de` / `--lang en` selects the language (it can also be switched in
 the window; default is the system language).
 
 ## Connecting instruments
@@ -92,6 +108,8 @@ the window; default is the system language).
 The complete help from the program (**? Help**, F1) is also available here:
 [docs/HELP.md](docs/HELP.md) (English), [docs/HILFE.md](docs/HILFE.md) (German).
 
+0. **Workspace** – in the header: *Incoming goods*, *QA*, *Development* or *Expert*. It decides
+   what is shown and what has to be filled in before a measurement starts.
 1. **Instruments** – found at start-up and with *Scan for instruments* (F5). Tick the instruments
    that should measure. ⚙ opens the advanced settings (ID, self-test, error queue, …).
 2. **Instrument settings** – one tab per instrument. Only options that apply to the selected
@@ -102,6 +120,10 @@ The complete help from the program (**? Help**, F1) is also available here:
 4. **Report** – before the start: name of the measurement, test object, goal, note, ambient
    temperature, name / department and the storage folder. CSV and report are saved there
    automatically; *Export* saves copies, the detailed report and the chart.
+5. **Test profile** – *Load* applies a complete setup, *Save …* stores it; 📥 imports the profiles
+   of a package, 📦 in the header (workspace *Expert*) exports or imports the whole setup.
+6. **Pause** – *Pause* in the series banner (Ctrl+S) stops after the current step;
+   *Continue series …* (Ctrl+O) opens the session file and goes on.
 
 The help window (F1) explains every function in detail.
 
@@ -111,7 +133,11 @@ The help window (F1) explains every function in detail.
 |---|---|---|
 | CSV and report | storage folder (card *Report*); default `~/.local/share/HPMulti-Tool/measurements` | storage folder; default `%APPDATA%\HPMulti-Tool\measurements` |
 | ID backups | `~/.local/share/HPMulti-Tool/calibration_backups` | `%APPDATA%\HPMulti-Tool\calibration_backups` |
+| Session of a paused series | next to its CSV, same name with `.json` | next to its CSV, same name with `.json` |
 | Test profiles | `~/.local/share/HPMulti-Tool/profiles` | `%APPDATA%\HPMulti-Tool\profiles` |
+| Workspaces, selection lists | `~/.local/share/HPMulti-Tool/workspaces.json`, `lists.json` | `%APPDATA%\HPMulti-Tool\workspaces.json`, `lists.json` |
+| Backups before a package import | `~/.local/share/HPMulti-Tool/backups` | `%APPDATA%\HPMulti-Tool\backups` |
+| Demo measurements | `/tmp/HPMulti-Tool-Demo` | `%TEMP%\HPMulti-Tool-Demo` |
 | Settings | `~/.config/HPMulti-Tool/HPMulti-Tool.conf` | Registry `HKCU\Software\HPMulti-Tool` |
 
 ## Development
@@ -144,6 +170,11 @@ and attaches them to every published release.
 | `hpmultitool/series.py` | measurement series (loop): object list per instrument, templates |
 | `hpmultitool/export.py` | CSV export, report and detailed report, autosave |
 | `hpmultitool/profiles.py` | test profiles (JSON) |
+| `hpmultitool/workspaces.py` | workspaces: visible parts, report fields, profile required |
+| `hpmultitool/choice_lists.py` | selection lists of the card Report |
+| `hpmultitool/session.py` | pause and continue a series: session file and checks |
+| `hpmultitool/package.py` | export / import package, backup |
+| `hpmultitool/demo.py` | demo mode: signal model of the simulated instruments |
 | `hpmultitool/device_id.py` | back up and write the instrument ID |
 | `hpmultitool/simulator.py` | simulated instrument for tests and `--simulate` |
 | `hpmultitool/i18n.py`, `i18n_de.py` | translation (English source texts, German catalogue) |
@@ -153,6 +184,7 @@ and attaches them to every published release.
 | `hpmultitool/gui/results_view.py`, `readings.py`, `loop_banner.py` | readout tiles, chart, table, overview, log, series banner |
 | `hpmultitool/gui/live_page.py` | live mode page (virtual front panel) |
 | `hpmultitool/gui/device_panel.py`, `advanced_dialog.py` | instrument settings, ID and diagnostics |
+| `hpmultitool/gui/workspace_dialog.py`, `lists_dialog.py`, `package_dialog.py`, `demo_dialog.py` | editing workspaces and lists, package import preview, demo signals |
 | `hpmultitool/gui/` (other) | header, plot helpers, styles, help pages, small widgets |
 
 **Translations:** texts in the code are English and wrapped in `tr("…")` (or `N_("…")` in data

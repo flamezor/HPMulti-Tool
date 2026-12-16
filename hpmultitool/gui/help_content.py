@@ -23,7 +23,8 @@ storage folder.</li>
 storage folder. <b>Export</b> saves copies, the detailed report and the chart.</li>
 </ol>
 <p>The <b>workspace</b> in the header (incoming goods, QA, development, expert) decides what is
-shown and which report fields are required – see <i>Workspaces</i>.</p>
+shown and which report fields are required – see <i>Workspaces</i>. Test profiles, workspaces
+and lists are brought to other computers as a package – see <i>Packages</i>.</p>
 <p>Without instruments: switch on <b>Demo</b> in the header (workspace “Expert”, see
 <i>Demo mode</i>).</p>
 <p>Shortcuts: <b>F1</b> help, <b>F5</b> scan for instruments, <b>Enter</b> measure the next step of
@@ -569,6 +570,13 @@ instrument.</li>
 not signed. <i>More info › Run anyway</i> starts it.</li>
 <li><b>A measurement does not start</b>: the workspace asks for required fields (marked with *)
 or a loaded test profile; the message names what is missing.</li>
+<li><b>A paused series cannot be continued</b>: the message names the reason – an instrument is
+missing or a different one (ID, model or firmware), or the CSV file was moved or changed. The
+COM port may differ. Connect the same instruments and leave the CSV next to its session
+file.</li>
+<li><b>A package is not imported</b>: a different profile with the same name exists here (rename
+or delete it in the workspace “Expert”), or the file is not a readable package. Nothing was
+changed then; load the test profile again.</li>
 <li><b>Trying it without instruments</b>: switch on <b>Demo</b> in the header (or start with
 <code>--simulate</code>) – two simulated multimeters Demo-1 and Demo-2 answer like real ones; see
 <i>Demo mode</i>.</li>
@@ -595,7 +603,8 @@ gespeichert. <b>Export</b> speichert Kopien, das ausführliche Protokoll und das
 </ol>
 <p>Der <b>Arbeitsbereich</b> in der Kopfzeile (Wareneingang, QS, Entwicklung, Experte) legt
 fest, was angezeigt wird und welche Protokollfelder Pflicht sind – siehe
-<i>Arbeitsbereiche</i>.</p>
+<i>Arbeitsbereiche</i>. Prüfprofile, Arbeitsbereiche und Listen kommen als Paket auf andere
+Rechner – siehe <i>Pakete</i>.</p>
 <p>Ohne Geräte: in der Kopfzeile <b>Demo</b> einschalten (Arbeitsbereich „Experte“, siehe
 <i>Demo-Modus</i>).</p>
 <p>Tastenkürzel: <b>F1</b> Hilfe, <b>F5</b> Geräte suchen, <b>Enter</b> nächsten Schritt einer
@@ -1171,6 +1180,13 @@ geschützt“): die Datei ist nicht signiert. <i>Weitere Informationen › Trotz
 startet sie.</li>
 <li><b>Messung startet nicht</b>: der Arbeitsbereich verlangt Pflichtfelder (mit * markiert)
 oder ein geladenes Prüfprofil; die Meldung nennt, was fehlt.</li>
+<li><b>Pausierte Messreihe lässt sich nicht fortsetzen</b>: die Meldung nennt den Grund – ein Gerät
+fehlt oder ist ein anderes (Kennung, Modell oder Firmware), oder die CSV-Datei wurde verschoben
+oder verändert. Der COM-Port darf sich ändern. Dieselben Geräte anschließen und die CSV neben
+ihrer Sitzungsdatei lassen.</li>
+<li><b>Paket wird nicht übernommen</b>: hier gibt es ein anderes Profil mit demselben Namen (im
+Arbeitsbereich „Experte“ umbenennen oder löschen), oder die Datei ist kein lesbares Paket. Dann
+wurde nichts verändert; das Prüfprofil neu laden.</li>
 <li><b>Ohne Geräte ausprobieren</b>: in der Kopfzeile <b>Demo</b> einschalten (oder mit
 <code>--simulate</code> starten) – zwei simulierte Multimeter Demo-1 und Demo-2 antworten wie
 echte; siehe <i>Demo-Modus</i>.</li>
