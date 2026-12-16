@@ -37,8 +37,11 @@ from ..functions import DeviceConfig, is_loggable, not_loggable_text, validate
 from ..i18n import language, tr
 from ..instrument import DeviceInfo, discover
 from ..paths import autosave_dir
+from ..choice_lists import ChoiceLists
+from ..package import (apply_package, backup, build_package, conflicts, plan_profiles,
+                       read_package)
 from ..profiles import assign_configs, save_profile
-from ..series import MODE_LOOP, LoopState, build_loop_steps
+from ..series import MODE_LOOP, LoopState, TemplateStore, build_loop_steps
 from ..session import (STATE_FINISHED, STATE_PAUSED, STATE_RUNNING, check_csv, check_devices,
                        mark_finished, read_session, restore, session_data, session_path,
                        write_session)
@@ -120,6 +123,8 @@ class MainWindow(QMainWindow):
         self.header.help_requested.connect(self.show_help)
         self.header.workspace_selected.connect(self.select_workspace)
         self.header.workspaces_edit_requested.connect(self.edit_workspaces)
+        self.header.package_export_requested.connect(self.export_package)
+        self.header.package_import_requested.connect(lambda: self.import_package(full=True))
         root.addWidget(self.header)
         self.demo_banner = QLabel(tr("DEMO MODE  ·  simulated instruments – the readings are "
                                      "not real measurements"))
@@ -180,6 +185,7 @@ class MainWindow(QMainWindow):
         self.profile_card.save_requested.connect(self.save_profile)
         self.profile_card.load_requested.connect(self.apply_profile)
         self.profile_card.message.connect(self.log_message)
+        self.profile_card.import_requested.connect(lambda: self.import_package(full=False))
 
         self.report_card = ReportCard(self.settings)
 
@@ -644,6 +650,7 @@ class MainWindow(QMainWindow):
         self.header.demo_button.setEnabled(not running)
         self.header.workspace_combo.setEnabled(not running)
         self.header.workspaces_button.setEnabled(not running)
+        self.header.package_button.setEnabled(not running)
         record = self.runner.record
         self.export_card.set_exports_enabled(not running and record is not None and any(
             rec.readings for rec in record.devices))
@@ -921,6 +928,108 @@ class MainWindow(QMainWindow):
         self._update_plan_info()
         self._update_start_enabled()
         self.log_message(tr("Test profile \"{name}\" loaded.", name=self.current_profile))
+
+    # ================================================================ package
+    def package_settings(self) -> dict:
+        """The settings a package carries besides files: object templates and CSV format."""
+        return {"loop_templates": self.plan_card.templates.to_dict(),
+                "csv_format": self.csv_format}
+
+    def export_package(self):
+        """Workspace "Expert": save profiles, workspaces, lists and templates as a package."""
+        if not self.workspace.expert or self.busy():
+            return
+        stamp = datetime.now().strftime("%Y%m%d")
+        path = self._save_path(tr("Export package"), f"HPMulti_package_{stamp}.zip",
+                               tr("HPMulti-Tool package (*.zip)"), ".zip")
+        if path is None:
+            return
+        try:
+            build_package(Path(path), self.package_settings(), self.workspaces,
+                          self.report_card.lists)
+        except OSError as error:
+            QMessageBox.critical(self, APP_NAME, tr("Export failed: {error}", error=error))
+            return
+        self._exported(path)
+
+    def import_package(self, full: bool, path: Path | str | None = None) -> bool:
+        """Import a package. ``full`` (workspace "Expert" only): everything, otherwise only
+        the test profiles. Shows what changes first; True if something was imported."""
+        if self.busy() or (full and not self.workspace.expert):
+            return False
+        if path is None:
+            folder = self.settings.value("export/folder", str(Path.home()))
+            path, _ = QFileDialog.getOpenFileName(
+                self, tr("Import package") if full else tr("Import profiles"), str(folder),
+                tr("HPMulti-Tool package (*.zip)"))
+            if not path:
+                return False
+        path = Path(path)
+        try:
+            package = read_package(path)
+        except ValueError as error:
+            return self._import_failed(str(error))
+        actions = plan_profiles(package)
+        clashes = conflicts(actions)
+        if clashes:
+            return self._import_failed(tr(
+                "These profiles exist here under the same name but are different profiles: "
+                "{names}.\n\nNothing of the package was imported. Rename or delete the profile "
+                "(workspace \"Expert\") and import again.",
+                names=", ".join(f"\"{action.name}\"" for action in clashes)))
+        from .package_dialog import PackageDialog
+        if not PackageDialog(package, actions, full, self).exec():
+            return False
+        try:
+            saved = backup(self.package_settings())
+            written = apply_package(package, actions, full)
+        except (OSError, ValueError) as error:
+            return self._import_failed(tr("Import failed: {error}", error=error))
+        self.log_message(tr("Backup of the previous state: {path}", path=saved))
+        if full:
+            self._apply_imported_setup(package)
+        self.profile_card.refresh()
+        current = self.current_profile
+        if current in written:
+            self.profile_card.set_current("")
+            self.log_message(tr("Test profile \"{name}\" was updated – please load it again.",
+                                name=current), "warn")
+        self.log_message(tr("Package {file} imported: {count} profiles new or updated.",
+                            file=path.name, count=len(written)))
+        if package.newer:
+            self.log_message(tr("The package comes from a later version – parts of it were "
+                                "not imported."), "warn")
+        for note in package.notes:
+            self.log_message(note, "warn")
+        return True
+
+    def _apply_imported_setup(self, package):
+        """After a full import: use the workspaces, lists, templates and format just written."""
+        self.workspaces = Workspaces.load()
+        if self.workspace_key not in self.workspaces.keys():
+            self.workspace_key = EXPERT
+            self.settings.setValue("ui/workspace", EXPERT)
+        self.report_card.lists = ChoiceLists.load()
+        self.report_card.show_lists()
+        if package.settings is not None:
+            self.plan_card.templates = TemplateStore.from_dict(package.settings["loop_templates"])
+            self.plan_card._store_templates()
+            self.plan_card._fill_templates()
+            if package.settings["csv_format"]:
+                self.export_card.select_format(package.settings["csv_format"])
+                self.settings.setValue("export/csv_format", self.csv_format)
+        self.apply_workspace(defaults=False)
+
+    def _import_failed(self, text: str) -> bool:
+        """Error message; the loaded profile is unloaded, its values have to be set again."""
+        QMessageBox.critical(self, APP_NAME, text)
+        if self.current_profile:
+            self.log_message(tr("Test profile \"{name}\" unloaded – please load a profile "
+                                "again.", name=self.current_profile), "warn")
+        self.profile_card.set_current("")
+        self.profile_card.refresh()
+        self.log_message(text.replace("\n\n", " "), "error")
+        return False
 
     # ================================================================ export
     def _save_path(self, title: str, file_name: str, file_filter: str, suffix: str) -> str | None:

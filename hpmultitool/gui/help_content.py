@@ -418,6 +418,7 @@ name</td><td>incoming inspection</td><td>yes</td></tr>
 <li>overwriting and deleting test profiles – in the other workspaces a profile can only be saved
 under a new name;</li>
 <li>changing the instrument ID (⚙); information and diagnostics stay available everywhere;</li>
+<li>exporting and importing a complete package (📦) – see <i>Packages</i>;</li>
 <li>the <i>Demo</i> switch. A running demo mode stays on in the other workspaces and stays
 clearly marked.</li>
 </ul>
@@ -439,7 +440,47 @@ order.</li>
 <li>Profiles are JSON files in the profile folder (📁) and can be copied to other computers.
 Every profile has its own ID and a revision number that goes up each time it is saved again.
 Profiles of earlier versions can still be loaded.</li>
+<li>📥 imports the test profiles of a package – in every workspace, see <i>Packages</i>.</li>
+<li>Tip for incoming goods: name a profile after the article number (e.g. <i>111A222</i>). When
+the article is tested, select this profile – the same article is always tested the same
+way.</li>
 </ul>"""),
+        ("Packages", """
+<h2>Packages: the setup for other computers</h2>
+<p>A <b>package</b> is a zip file with the setup of this computer: all <b>test profiles</b>, the
+<b>workspaces</b>, the <b>selection lists</b>, the <b>object templates</b> of the measurement
+series and the <b>CSV format</b>. Folders, window, language, readings and the settings stored
+per instrument are not in it – a test profile carries the instrument settings it needs. Instrument
+IDs are not mapped: a profile applies its settings as usual, by the same ID first, otherwise in
+order.</p>
+<ul>
+<li><b>📦 › Export package …</b> (header, workspace “Expert”) saves the package, e.g. on a
+network drive.</li>
+<li><b>📦 › Import package …</b> (workspace “Expert”) imports everything: the profiles are merged
+(below); workspaces, selection lists, object templates and CSV format are <b>replaced</b> by
+those of the package.</li>
+<li><b>📥</b> in the card Test profile (every workspace) imports <b>only the test profiles</b>
+of a package. This is how incoming goods and QA get the profiles of the expert.</li>
+</ul>
+<p>Before anything is written, a window shows what happens to every profile:</p>
+<ul>
+<li><i>new</i> – the profile is added;</li>
+<li><i>update</i> – the same profile with a higher revision replaces the one here (also outside
+“Expert”);</li>
+<li><i>already up to date</i> or an older revision – the profile here stays as it is.</li>
+</ul>
+<p>If a <b>different</b> profile with the same name exists here, nothing of the package is imported:
+an error message names the profile. Rename or delete it (workspace “Expert”) and import again.
+If the package cannot be read, nothing is imported either. In both cases the loaded profile is
+unloaded – load a profile again before the next measurement. A loaded profile that was updated
+by the import is unloaded as well.</p>
+<p>A package of a <b>later version</b> is imported as far as this version can read it; a note
+says that it does not fully match and which parts were not imported.</p>
+<h3>Backup</h3>
+<p>Before every import the current state is saved as a package in the folder
+<code>backups</code> in the data folder (the newest 10 are kept). Importing such a backup with
+<i>📦 › Import package …</i> brings the previous profiles, workspaces, lists and templates back;
+profiles that were added since then stay.</p>"""),
         ("Report & files", """
 <h2>Report & files</h2>
 <p>The card <b>Report</b> says what is measured, how and why. Enter it before the start; it is
@@ -967,6 +1008,7 @@ wiederherstellen;</li>
 <li>Prüfprofile überschreiben und löschen – in den anderen Bereichen lässt sich ein Profil nur
 unter einem neuen Namen speichern;</li>
 <li>die Gerätekennung ändern (⚙); Geräteinfo und Diagnose bleiben überall nutzbar;</li>
+<li>ein komplettes Paket exportieren und importieren (📦) – siehe <i>Pakete</i>;</li>
 <li>der Schalter <i>Demo</i>. Ein laufender Demo-Modus bleibt in den anderen Bereichen an und
 deutlich markiert.</li>
 </ul>
@@ -990,7 +1032,50 @@ derselben Kennung; ist es nicht angeschlossen, werden die Einstellungen der Reih
 <li>Profile sind JSON-Dateien im Profilordner (📁) und lassen sich auf andere Rechner
 kopieren. Jedes Profil hat eine eigene Kennung und eine Revisionsnummer, die bei jedem erneuten
 Speichern hochzählt. Profile früherer Versionen lassen sich weiterhin laden.</li>
+<li>📥 importiert die Prüfprofile aus einem Paket – in jedem Arbeitsbereich, siehe
+<i>Pakete</i>.</li>
+<li>Tipp für den Wareneingang: ein Profil nach der Artikelnummer benennen (z. B.
+<i>111A222</i>). Wird der Artikel geprüft, dieses Profil auswählen – so wird derselbe Artikel
+immer gleich geprüft.</li>
 </ul>"""),
+        ("Pakete", """
+<h2>Pakete: die Einrichtung für andere Rechner</h2>
+<p>Ein <b>Paket</b> ist eine Zip-Datei mit der Einrichtung dieses Rechners: alle
+<b>Prüfprofile</b>, die <b>Arbeitsbereiche</b>, die <b>Auswahllisten</b>, die
+<b>Objektlisten-Vorlagen</b> der Messreihe und das <b>CSV-Format</b>. Ordner, Fenster, Sprache,
+Messdaten und die je Gerät gespeicherten Einstellungen gehören nicht dazu – ein Prüfprofil bringt
+die Geräteeinstellungen mit, die es braucht. Gerätekennungen werden nicht zugeordnet: ein Profil
+verteilt seine Einstellungen wie gewohnt, zuerst nach gleicher Kennung, sonst der Reihe
+nach.</p>
+<ul>
+<li><b>📦 › Paket exportieren …</b> (Kopfzeile, Arbeitsbereich „Experte“) speichert das Paket,
+z. B. auf einem Netzlaufwerk.</li>
+<li><b>📦 › Paket importieren …</b> (Arbeitsbereich „Experte“) übernimmt alles: die Profile
+werden zusammengeführt (siehe unten); Arbeitsbereiche, Auswahllisten, Objektlisten-Vorlagen und
+CSV-Format werden durch die des Pakets <b>ersetzt</b>.</li>
+<li><b>📥</b> in der Karte Prüfprofil (jeder Arbeitsbereich) übernimmt <b>nur die
+Prüfprofile</b> eines Pakets. So bekommen Wareneingang und QS die Profile vom Experten.</li>
+</ul>
+<p>Bevor etwas geschrieben wird, zeigt ein Fenster, was mit jedem Profil passiert:</p>
+<ul>
+<li><i>neu</i> – das Profil kommt dazu;</li>
+<li><i>Aktualisierung</i> – dasselbe Profil mit höherer Revision ersetzt das hiesige (auch
+außerhalb von „Experte“);</li>
+<li><i>bereits aktuell</i> oder ältere Revision – das hiesige Profil bleibt, wie es ist.</li>
+</ul>
+<p>Gibt es hier ein <b>anderes</b> Profil mit demselben Namen, wird nichts aus dem Paket
+übernommen: eine Fehlermeldung nennt das Profil. Es umbenennen oder löschen (Arbeitsbereich
+„Experte“) und erneut importieren. Lässt sich das Paket nicht lesen, wird ebenfalls nichts
+übernommen. In beiden Fällen wird das geladene Profil entladen – vor der nächsten Messung ein
+Profil neu laden. Ein geladenes Profil, das der Import aktualisiert hat, wird ebenfalls
+entladen.</p>
+<p>Ein Paket einer <b>neueren Version</b> wird übernommen, soweit diese Version es lesen kann;
+ein Hinweis sagt, dass es nicht ganz passt und welche Teile nicht übernommen wurden.</p>
+<h3>Sicherung</h3>
+<p>Vor jedem Import wird der aktuelle Stand als Paket im Ordner <code>backups</code> im
+Datenordner gesichert (die neuesten 10 bleiben erhalten). Wer eine solche Sicherung mit
+<i>📦 › Paket importieren …</i> einspielt, hat die vorherigen Profile, Arbeitsbereiche, Listen
+und Vorlagen zurück; seitdem hinzugekommene Profile bleiben.</p>"""),
         ("Protokoll & Dateien", """
 <h2>Protokoll & Dateien</h2>
 <p>Die Karte <b>Protokoll</b> hält fest, was, wie und warum gemessen wird. Vor dem Start

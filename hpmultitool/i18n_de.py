@@ -780,4 +780,80 @@ DE = {
         '{device}: anderes Gerät oder andere Firmware (gespeichert: {saved}, jetzt: {now}).',
     'The CSV file {path} is missing.': 'Die CSV-Datei {path} fehlt.',
     'The CSV file {path} has been changed.': 'Die CSV-Datei {path} wurde verändert.',
+    # --- export / import package (v0.1.5)
+    'Package: export or import the setup (profiles, workspaces, lists, templates)':
+        'Paket: Einrichtung exportieren oder importieren (Profile, Arbeitsbereiche, Listen, '
+        'Vorlagen)',
+    'Export package …': 'Paket exportieren …',
+    'Import package …': 'Paket importieren …',
+    'Export package': 'Paket exportieren',
+    'Import package': 'Paket importieren',
+    'Import profiles': 'Profile importieren',
+    'Import test profiles from a package …': 'Prüfprofile aus einem Paket importieren …',
+    'HPMulti-Tool package (*.zip)': 'HPMulti-Tool-Paket (*.zip)',
+    'Import': 'Importieren',
+    'Hints': 'Hinweise',
+    'Import failed: {error}': 'Import fehlgeschlagen: {error}',
+    'Backup of the previous state: {path}': 'Sicherung des vorherigen Stands: {path}',
+    'Package {file} imported: {count} profiles new or updated.':
+        'Paket {file} importiert: {count} Profile neu oder aktualisiert.',
+    'Test profile "{name}" was updated – please load it again.':
+        'Prüfprofil „{name}“ wurde aktualisiert – bitte neu laden.',
+    'Test profile "{name}" unloaded – please load a profile again.':
+        'Prüfprofil „{name}“ entladen – bitte ein Profil neu laden.',
+    'The package comes from a later version – parts of it were not imported.':
+        'Das Paket stammt von einer neueren Version – Teile davon wurden nicht übernommen.',
+    'These profiles exist here under the same name but are different profiles: {names}.\n\n'
+    'Nothing of the package was imported. Rename or delete the profile (workspace "Expert") '
+    'and import again.':
+        'Diese Profile gibt es hier unter demselben Namen, es sind aber andere Profile: '
+        '{names}.\n\nAus dem Paket wurde nichts übernommen. Das Profil umbenennen oder löschen '
+        '(Arbeitsbereich „Experte“) und erneut importieren.',
+    '<b>{file}</b><br>created {date} with version {version}':
+        '<b>{file}</b><br>erstellt {date} mit Version {version}',
+    'This package comes from a later version of HPMulti-Tool and does not fully match this '
+    'version: parts of it may not be imported.':
+        'Dieses Paket stammt von einer neueren Version von HPMulti-Tool und passt nicht ganz zu '
+        'dieser Version: Teile davon werden eventuell nicht übernommen.',
+    'Test profiles': 'Prüfprofile',
+    'Profile': 'Profil',
+    '(no profiles in the package)': '(keine Profile im Paket)',
+    'new': 'neu',
+    'update: revision {old} → {new}': 'Aktualisierung: Revision {old} → {new}',
+    'already up to date': 'bereits aktuell',
+    'not imported: revision {new} is older than {old} here':
+        'nicht übernommen: Revision {new} ist älter als {old} hier',
+    'conflict': 'Konflikt',
+    'Workspaces are replaced by those of the package.':
+        'Die Arbeitsbereiche werden durch die des Pakets ersetzt.',
+    'Selection lists are replaced by those of the package.':
+        'Die Auswahllisten werden durch die des Pakets ersetzt.',
+    'Object templates and CSV format are replaced by those of the package.':
+        'Objektlisten-Vorlagen und CSV-Format werden durch die des Pakets ersetzt.',
+    'Only the test profiles are imported. Workspaces, lists and templates are imported only in '
+    'the workspace "Expert".':
+        'Nur die Prüfprofile werden übernommen. Arbeitsbereiche, Listen und Vorlagen übernimmt '
+        'nur der Arbeitsbereich „Experte“.',
+    'Before the import the current state is saved as a backup (folder "backups" in the data '
+    'folder).':
+        'Vor dem Import wird der aktuelle Stand gesichert (Ordner „backups“ im Datenordner).',
+    'Workspaces': 'Arbeitsbereiche',
+    'Selection lists': 'Auswahllisten',
+    'Templates and CSV format': 'Vorlagen und CSV-Format',
+    '{part}: written by a later version – not imported.':
+        '{part}: von einer neueren Version geschrieben – nicht übernommen.',
+    '{part}: not readable – not imported.': '{part}: nicht lesbar – nicht übernommen.',
+    'Profile {file}: written by a later version – not imported.':
+        'Profil {file}: von einer neueren Version geschrieben – nicht übernommen.',
+    'Profile {file}: not readable – not imported.':
+        'Profil {file}: nicht lesbar – nicht übernommen.',
+    'Profile "{name}" is in the package twice – the first one is used.':
+        'Profil „{name}“ ist zweimal im Paket – das erste wird verwendet.',
+    'The file is not a HPMulti-Tool package.': 'Die Datei ist kein HPMulti-Tool-Paket.',
+    'The package could not be read: {error}': 'Das Paket konnte nicht gelesen werden: {error}',
+    'The package contains nothing that can be imported.':
+        'Das Paket enthält nichts, was sich übernehmen lässt.',
+    'The package has conflicts with profiles here.':
+        'Das Paket steht im Konflikt mit Profilen hier.',
+    '{name} is too large.': '{name} ist zu groß.',
 }

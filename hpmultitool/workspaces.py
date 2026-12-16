@@ -195,6 +195,12 @@ class Workspaces:
             data = json.loads(Path(path or workspaces_path()).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return cls()
+        return cls.from_data(data)
+
+    @classmethod
+    def from_data(cls, data) -> "Workspaces":
+        """The workspaces of the content of a workspaces file; the delivered ones if it is not
+        one."""
         if not isinstance(data, dict) or data.get("format") != WORKSPACES_FORMAT \
                 or not isinstance(data.get("workspaces"), list):
             return cls()
@@ -207,11 +213,15 @@ class Workspaces:
         extra = {k: v for k, v in data.items() if k not in ("format", "workspaces")}
         return cls(items, extra)
 
-    def save(self, path: Path | None = None) -> Path:
-        path = Path(path or workspaces_path())
+    def to_data(self) -> dict:
         data = dict(self.extra)
         data.update({"format": WORKSPACES_FORMAT,
                      "workspaces": [ws.to_dict() for ws in self.items]})
+        return data
+
+    def save(self, path: Path | None = None) -> Path:
+        path = Path(path or workspaces_path())
+        data = self.to_data()
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return path
 

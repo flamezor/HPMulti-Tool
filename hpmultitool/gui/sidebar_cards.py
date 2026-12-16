@@ -68,6 +68,7 @@ class ProfileCard(Card):
 
     save_requested = Signal()
     load_requested = Signal(dict)
+    import_requested = Signal()
     message = Signal(str)
 
     def __init__(self):
@@ -83,11 +84,16 @@ class ProfileCard(Card):
         self.delete_button = QToolButton()
         self.delete_button.setText("🗑")
         self.delete_button.setToolTip(tr("Delete the selected profile"))
+        self.import_button = QToolButton()
+        self.import_button.setText("📥")
+        self.import_button.setToolTip(tr("Import test profiles from a package …"))
+        self.import_button.clicked.connect(self.import_requested)
         folder = QToolButton()
         folder.setText("📁")
         folder.setToolTip(tr("Open the profile folder (profiles can be copied to "
                              "other computers)"))
-        for widget in (self.load_button, self.save_button, self.delete_button, folder):
+        for widget in (self.load_button, self.save_button, self.delete_button,
+                       self.import_button, folder):
             row.addWidget(widget)
         self.body.addWidget(self.combo)
         self.body.addLayout(row)
@@ -111,7 +117,8 @@ class ProfileCard(Card):
 
     def set_running(self, running: bool):
         self._idle = not running
-        for widget in (self.combo, self.load_button, self.save_button, self.delete_button):
+        for widget in (self.combo, self.load_button, self.save_button, self.delete_button,
+                       self.import_button):
             widget.setEnabled(not running)
         self._update_buttons()
 

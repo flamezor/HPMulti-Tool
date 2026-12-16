@@ -17,6 +17,7 @@ Dieselbe Hilfe wie im Programm (**? Hilfe** oder **F1**). [English version](HELP
 - [Demo-Modus](#demo-modus)
 - [Arbeitsbereiche](#arbeitsbereiche)
 - [Prüfprofile](#prüfprofile)
+- [Pakete](#pakete-die-einrichtung-für-andere-rechner)
 - [Protokoll & Dateien](#protokoll--dateien)
 - [Gerätekennung & Erweitert](#gerätekennung--erweiterte-einstellungen-)
 - [Fehlerbehebung](#fehlerbehebung)
@@ -464,6 +465,7 @@ wiederherstellen;</li>
 <li>Prüfprofile überschreiben und löschen – in den anderen Bereichen lässt sich ein Profil nur
 unter einem neuen Namen speichern;</li>
 <li>die Gerätekennung ändern (⚙); Geräteinfo und Diagnose bleiben überall nutzbar;</li>
+<li>ein komplettes Paket exportieren und importieren (📦) – siehe <i>Pakete</i>;</li>
 <li>der Schalter <i>Demo</i>. Ein laufender Demo-Modus bleibt in den anderen Bereichen an und
 deutlich markiert.</li>
 </ul>
@@ -488,7 +490,51 @@ derselben Kennung; ist es nicht angeschlossen, werden die Einstellungen der Reih
 <li>Profile sind JSON-Dateien im Profilordner (📁) und lassen sich auf andere Rechner
 kopieren. Jedes Profil hat eine eigene Kennung und eine Revisionsnummer, die bei jedem erneuten
 Speichern hochzählt. Profile früherer Versionen lassen sich weiterhin laden.</li>
+<li>📥 importiert die Prüfprofile aus einem Paket – in jedem Arbeitsbereich, siehe
+<i>Pakete</i>.</li>
+<li>Tipp für den Wareneingang: ein Profil nach der Artikelnummer benennen (z. B.
+<i>111A222</i>). Wird der Artikel geprüft, dieses Profil auswählen – so wird derselbe Artikel
+immer gleich geprüft.</li>
 </ul>
+
+## Pakete: die Einrichtung für andere Rechner
+
+<p>Ein <b>Paket</b> ist eine Zip-Datei mit der Einrichtung dieses Rechners: alle
+<b>Prüfprofile</b>, die <b>Arbeitsbereiche</b>, die <b>Auswahllisten</b>, die
+<b>Objektlisten-Vorlagen</b> der Messreihe und das <b>CSV-Format</b>. Ordner, Fenster, Sprache,
+Messdaten und die je Gerät gespeicherten Einstellungen gehören nicht dazu – ein Prüfprofil bringt
+die Geräteeinstellungen mit, die es braucht. Gerätekennungen werden nicht zugeordnet: ein Profil
+verteilt seine Einstellungen wie gewohnt, zuerst nach gleicher Kennung, sonst der Reihe
+nach.</p>
+<ul>
+<li><b>📦 › Paket exportieren …</b> (Kopfzeile, Arbeitsbereich „Experte“) speichert das Paket,
+z. B. auf einem Netzlaufwerk.</li>
+<li><b>📦 › Paket importieren …</b> (Arbeitsbereich „Experte“) übernimmt alles: die Profile
+werden zusammengeführt (siehe unten); Arbeitsbereiche, Auswahllisten, Objektlisten-Vorlagen und
+CSV-Format werden durch die des Pakets <b>ersetzt</b>.</li>
+<li><b>📥</b> in der Karte Prüfprofil (jeder Arbeitsbereich) übernimmt <b>nur die
+Prüfprofile</b> eines Pakets. So bekommen Wareneingang und QS die Profile vom Experten.</li>
+</ul>
+<p>Bevor etwas geschrieben wird, zeigt ein Fenster, was mit jedem Profil passiert:</p>
+<ul>
+<li><i>neu</i> – das Profil kommt dazu;</li>
+<li><i>Aktualisierung</i> – dasselbe Profil mit höherer Revision ersetzt das hiesige (auch
+außerhalb von „Experte“);</li>
+<li><i>bereits aktuell</i> oder ältere Revision – das hiesige Profil bleibt, wie es ist.</li>
+</ul>
+<p>Gibt es hier ein <b>anderes</b> Profil mit demselben Namen, wird nichts aus dem Paket
+übernommen: eine Fehlermeldung nennt das Profil. Es umbenennen oder löschen (Arbeitsbereich
+„Experte“) und erneut importieren. Lässt sich das Paket nicht lesen, wird ebenfalls nichts
+übernommen. In beiden Fällen wird das geladene Profil entladen – vor der nächsten Messung ein
+Profil neu laden. Ein geladenes Profil, das der Import aktualisiert hat, wird ebenfalls
+entladen.</p>
+<p>Ein Paket einer <b>neueren Version</b> wird übernommen, soweit diese Version es lesen kann;
+ein Hinweis sagt, dass es nicht ganz passt und welche Teile nicht übernommen wurden.</p>
+<h3>Sicherung</h3>
+<p>Vor jedem Import wird der aktuelle Stand als Paket im Ordner <code>backups</code> im
+Datenordner gesichert (die neuesten 10 bleiben erhalten). Wer eine solche Sicherung mit
+<i>📦 › Paket importieren …</i> einspielt, hat die vorherigen Profile, Arbeitsbereiche, Listen
+und Vorlagen zurück; seitdem hinzugekommene Profile bleiben.</p>
 
 ## Protokoll & Dateien
 

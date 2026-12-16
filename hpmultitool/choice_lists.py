@@ -58,11 +58,16 @@ class ChoiceLists:
     @classmethod
     def load(cls, path: Path | None = None) -> "ChoiceLists":
         """The stored lists; empty lists if the file is missing or unreadable."""
-        lists = cls()
         try:
             data = json.loads(Path(path or lists_path()).read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            return lists
+            return cls()
+        return cls.from_data(data)
+
+    @classmethod
+    def from_data(cls, data) -> "ChoiceLists":
+        """The lists of the content of a lists file; empty lists if it is not one."""
+        lists = cls()
         if not isinstance(data, dict) or data.get("format") != LISTS_FORMAT \
                 or not isinstance(data.get("lists"), dict):
             return lists
@@ -74,11 +79,14 @@ class ChoiceLists:
             lists.entries[key] = clean_entries(entry.get("items"))
         return lists
 
-    def save(self, path: Path | None = None) -> Path:
-        path = Path(path or lists_path())
-        data = {"format": LISTS_FORMAT,
+    def to_data(self) -> dict:
+        return {"format": LISTS_FORMAT,
                 "lists": {key: {"mode": self.modes[key], "items": list(items)}
                           for key, items in self.entries.items()}}
+
+    def save(self, path: Path | None = None) -> Path:
+        path = Path(path or lists_path())
+        data = self.to_data()
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return path
 

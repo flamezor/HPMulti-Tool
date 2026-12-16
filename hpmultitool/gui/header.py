@@ -4,7 +4,7 @@ and theme."""
 from __future__ import annotations
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolButton, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QToolButton, QVBoxLayout
 
 from .. import APP_NAME, __version__
 from ..i18n import LANGUAGES, language, tr
@@ -23,6 +23,8 @@ class HeaderBar(QFrame):
     demo_signals_requested = Signal()
     workspace_selected = Signal(str)
     workspaces_edit_requested = Signal()
+    package_export_requested = Signal()
+    package_import_requested = Signal()
 
     def __init__(self, demo: bool):
         super().__init__()
@@ -68,6 +70,19 @@ class HeaderBar(QFrame):
         self.workspaces_button.setToolTip(tr("Edit workspaces …"))
         self.workspaces_button.clicked.connect(self.workspaces_edit_requested)
         layout.addWidget(self.workspaces_button)
+        # Package: the setup (profiles, workspaces, lists, templates) for other computers.
+        self.package_button = QToolButton()
+        self.package_button.setText("📦")
+        self.package_button.setToolTip(tr("Package: export or import the setup (profiles, "
+                                          "workspaces, lists, templates)"))
+        self.package_button.setPopupMode(QToolButton.InstantPopup)
+        menu = QMenu(self.package_button)
+        self.export_package_action = menu.addAction(tr("Export package …"))
+        self.export_package_action.triggered.connect(self.package_export_requested)
+        self.import_package_action = menu.addAction(tr("Import package …"))
+        self.import_package_action.triggered.connect(self.package_import_requested)
+        self.package_button.setMenu(menu)
+        layout.addWidget(self.package_button)
         layout.addSpacing(8)
         # Demo mode: simulated instruments with adjustable signals.
         self.demo_signals_button = QToolButton()
@@ -118,7 +133,7 @@ class HeaderBar(QFrame):
         self.workspace_combo.blockSignals(False)
 
     def set_workspace(self, key: str, expert: bool, live_page: bool):
-        """Expert only: workspace editor and demo switch. ``live_page``: show the page switch."""
+        """Expert only: workspace editor, package and demo switch. ``live_page``: show the page switch."""
         self.workspace_combo.blockSignals(True)
         self.workspace_combo.select_data(key)
         self.workspace_combo.blockSignals(False)
@@ -129,6 +144,7 @@ class HeaderBar(QFrame):
 
     def _show_expert_parts(self):
         self.workspaces_button.setVisible(self._expert)
+        self.package_button.setVisible(self._expert)
         self.demo_button.setVisible(self._expert)
         self.demo_signals_button.setVisible(self._expert and self._demo)
 
