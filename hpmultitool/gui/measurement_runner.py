@@ -33,6 +33,8 @@ class MeasurementRunner(QObject):
     message = Signal(str, str)           # text, level (info / warn / error)
     value_received = Signal(object, float)  # DeviceInfo, reading value
     finished = Signal(object, object)    # MeasurementRecord, path of the CSV (or None)
+    checkpoint = Signal()                # series: started or a step done – save the session
+    paused = Signal(object)              # series paused (MeasurementRecord); not finished
 
     def __init__(self, plan_card: PlanCard, results: ResultsView, color_of, parent=None):
         super().__init__(parent)
@@ -56,6 +58,7 @@ class MeasurementRunner(QObject):
         banner.repeat_requested.connect(self.repeat_step)
         banner.skip_requested.connect(self.skip_step)
         banner.end_requested.connect(self.end_series)
+        banner.pause_requested.connect(self.pause)
 
     def _timer(self, interval, slot) -> QTimer:
         timer = QTimer(self)
@@ -82,9 +85,48 @@ class MeasurementRunner(QObject):
         if loop is not None:
             self.loop = loop
             self._log(tr("Series with {n} steps started.", n=loop.total))
+            self.checkpoint.emit()
             self._prompt()
         else:
             self._run_step(steps[0], 1)
+
+    def resume(self, plan: Plan, record: MeasurementRecord, writer: LiveCsvWriter | None,
+               loop: LoopState):
+        """Continue a paused series (record and display already restored) at ``loop.index``."""
+        self.plan = plan
+        self.record = record
+        self.writer = writer
+        self._errors = []
+        self.loop = loop
+        self.running_changed.emit(True)
+        self._log(tr("Series continued at step {i} of {n}.", i=loop.index + 1, n=loop.total))
+        self.checkpoint.emit()
+        self._prompt()
+
+    # ------------------------------------------------------------------ pause
+    def pause(self):
+        """Pause the series: now while it waits for the next step, else after this step."""
+        loop = self.loop
+        if loop is None or loop.ending:
+            return
+        if self.session is not None:
+            loop.pause_requested = True
+            self.results.banner.show_pause_requested()
+            self._log(tr("The series is paused after the current step."))
+            return
+        self._pause_now()
+
+    def _pause_now(self):
+        self._cancel_countdown()
+        if self.writer is not None:
+            self.writer.close()
+            self.writer = None
+        count = sum(len(rec.readings) for rec in self.record.devices)
+        self._log(tr("Series paused – {n} readings so far.", n=count))
+        self.paused.emit(self.record)      # the window saves the session (needs self.loop)
+        self.loop = None
+        self.results.banner.setVisible(False)
+        self.running_changed.emit(False)
 
     def _run_step(self, assignments: Assignment, step: int):
         plan = self.plan
@@ -238,7 +280,11 @@ class MeasurementRunner(QObject):
             loop.index += 1
             if loop.index < loop.total:
                 self._show_errors()
-                self._prompt()
+                self.checkpoint.emit()
+                if loop.pause_requested:
+                    self._pause_now()
+                else:
+                    self._prompt()
                 return
         self._finish_all()
 
@@ -315,6 +361,7 @@ class MeasurementRunner(QObject):
         self.results.remove_step(step)
         self.results.update_summary(self.record)
         self._log(tr("Repeating step {i}.", i=step))
+        self.checkpoint.emit()
         self._prompt()
 
     def skip_step(self):
@@ -326,6 +373,7 @@ class MeasurementRunner(QObject):
         self._log(tr("Step {i} skipped ({names}).", i=loop.index + 1, names=names), "warn")
         loop.index += 1
         if loop.index < loop.total:
+            self.checkpoint.emit()
             self._prompt()
         else:
             self._finish_all()

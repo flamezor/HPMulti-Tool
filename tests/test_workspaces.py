@@ -325,9 +325,12 @@ class WorkspaceWindowTests(unittest.TestCase):
         dialog.confirm.setChecked(True)
         dialog.new_id.setText("NEW-ID")
         self.assertFalse(dialog.write_button.isEnabled())
+        # the dialog reads the instrument in the background: let it finish before deleting
+        self.assertTrue(wait(self.app, lambda: not dialog._tasks))
         dialog.deleteLater()
         dialog = AdvancedDialog(info, [], id_allowed=True)
         self.assertTrue(dialog.new_id.isEnabled())
+        self.assertTrue(wait(self.app, lambda: not dialog._tasks))
         dialog.deleteLater()
 
     def test_profiles_are_not_overwritten_outside_the_expert_workspace(self):

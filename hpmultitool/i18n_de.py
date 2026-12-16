@@ -743,4 +743,41 @@ DE = {
     'Tab "Log"': 'Reiter „Protokoll“ (Meldungen)',
     'hidden': 'ausgeblendet',
     'required': 'Pflicht',
+
+    # ------------------------------------------------------------------ pause / continue (v0.1.5)
+    '⏸  Pause': '⏸  Pause',
+    'Pause the series and save it (Ctrl+S); continue later with Ctrl+O, also after a restart':
+        'Messreihe anhalten und speichern (Strg+S); später mit Strg+O fortsetzen, auch nach '
+        'einem Neustart',
+    '⏸  Pausing after this step …': '⏸  Pause nach diesem Schritt …',
+    'Pause series': 'Messreihe pausieren',
+    'Continue series …': 'Messreihe fortsetzen …',
+    'Continue series': 'Messreihe fortsetzen',
+    'Only a running measurement series can be paused.':
+        'Nur eine laufende Messreihe lässt sich pausieren.',
+    'The series cannot be paused: its CSV file could not be created.':
+        'Die Messreihe lässt sich nicht pausieren: Ihre CSV-Datei konnte nicht angelegt werden.',
+    'Session saved: {path} – continue with Ctrl+O, also after a restart.':
+        'Sitzung gespeichert: {path} – mit Strg+O fortsetzen, auch nach einem Neustart.',
+    'Session files (*.json)': 'Sitzungsdateien (*.json)',
+    'Session could not be saved: {error}': 'Sitzung konnte nicht gespeichert werden: {error}',
+    'Series "{name}" continued from {path}.': 'Messreihe „{name}“ fortgesetzt aus {path}.',
+    'Series continued at step {i} of {n}.': 'Messreihe fortgesetzt bei Schritt {i} von {n}.',
+    'Series paused – {n} readings so far.': 'Messreihe pausiert – bisher {n} Messwerte.',
+    'The series is paused after the current step.':
+        'Die Messreihe wird nach dem aktuellen Schritt pausiert.',
+    'The series cannot be continued:': 'Die Messreihe kann nicht fortgesetzt werden:',
+    'This series has already been finished.': 'Diese Messreihe ist bereits abgeschlossen.',
+    'A demo series can only be continued in demo mode, a real one only with real instruments.':
+        'Eine Demo-Messreihe lässt sich nur im Demo-Modus fortsetzen, eine echte nur mit echten '
+        'Geräten.',
+    'This series has no steps left.': 'Diese Messreihe hat keine offenen Schritte mehr.',
+    'The file cannot be read: {error}': 'Die Datei kann nicht gelesen werden: {error}',
+    'This is not a session file of a measurement series.':
+        'Das ist keine Sitzungsdatei einer Messreihe.',
+    '{device}: not connected.': '{device}: nicht angeschlossen.',
+    '{device}: different instrument or firmware (saved: {saved}, now: {now}).':
+        '{device}: anderes Gerät oder andere Firmware (gespeichert: {saved}, jetzt: {now}).',
+    'The CSV file {path} is missing.': 'Die CSV-Datei {path} fehlt.',
+    'The CSV file {path} has been changed.': 'Die CSV-Datei {path} wurde verändert.',
 }

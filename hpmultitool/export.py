@@ -594,13 +594,17 @@ def write_report(record: MeasurementRecord, path: Path, csv_name: str = "") -> N
 class LiveCsvWriter:
     """Crash-safe autosave: one row per reading, flushed immediately."""
 
-    def __init__(self, path: Path, record: MeasurementRecord, fmt: str = "de"):
+    def __init__(self, path: Path, record: MeasurementRecord, fmt: str = "de",
+                 append: bool = False):
+        """``append``: continue an existing file (a paused series), without a new header."""
         self.path = Path(path)
         self.record = record
+        self.format = fmt
         self.options = CSV_FORMATS[fmt]
-        self._handle = self.path.open("x", newline="", encoding="utf-8-sig")
+        self._handle = self.path.open("a" if append else "x", newline="", encoding="utf-8-sig")
         self._writer = csv.writer(self._handle, delimiter=self.options["delimiter"])
-        self._writer.writerow(columns(record))
+        if not append:
+            self._writer.writerow(columns(record))
         self._handle.flush()
 
     def add(self, rec: DeviceRecord, reading: Reading):

@@ -38,7 +38,10 @@ from ..i18n import language, tr
 from ..instrument import DeviceInfo, discover
 from ..paths import autosave_dir
 from ..profiles import assign_configs, save_profile
-from ..series import LoopState, build_loop_steps
+from ..series import MODE_LOOP, LoopState, build_loop_steps
+from ..session import (STATE_FINISHED, STATE_PAUSED, STATE_RUNNING, check_csv, check_devices,
+                       mark_finished, read_session, restore, session_data, session_path,
+                       write_session)
 from ..workspaces import EXPERT, Workspace, Workspaces
 from .advanced_dialog import AdvancedDialog
 from .demo_dialog import DemoDialog
@@ -143,6 +146,13 @@ class MainWindow(QMainWindow):
         self.runner.running_changed.connect(self._set_running)
         self.runner.value_received.connect(self._show_last_value)
         self.runner.finished.connect(self.save_report)
+        self.runner.finished.connect(self._series_finished)
+        self.runner.checkpoint.connect(self.save_session)
+        self.runner.paused.connect(self._series_paused)
+        self.session_file: Path | None = None     # session file of the running series
+        self.session_csv: Path | None = None
+        self.session_format = ""
+        self.interruptions: list[dict] = []
         self.plan_card.stop_requested.connect(self.runner.stop)
 
         self.pages = QStackedWidget()
@@ -155,7 +165,9 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(tr("Ready"))
 
         for text, key, slot in ((tr("Scan for instruments"), "F5", self.scan_devices),
-                                (tr("Help"), "F1", self.show_help)):
+                                (tr("Help"), "F1", self.show_help),
+                                (tr("Pause series"), "Ctrl+S", self.pause_series),
+                                (tr("Continue series …"), "Ctrl+O", self.open_session)):
             action = QAction(text, self, shortcut=QKeySequence(key))
             action.triggered.connect(slot)
             self.addAction(action)
@@ -686,6 +698,10 @@ class MainWindow(QMainWindow):
         record.devices = []
         loop_state = (LoopState(steps, self.plan_card.advance.currentData(),
                                 self.plan_card.pause.value()) if loop else None)
+        self.session_file = session_path(writer.path) if loop and writer is not None else None
+        self.session_csv = writer.path if writer is not None else None
+        self.session_format = writer.format if writer is not None else ""
+        self.interruptions = []
         self.runner.start(steps, plan, record, writer, loop_state)
 
     def remember_report_entries(self):
@@ -746,6 +762,116 @@ class MainWindow(QMainWindow):
                                 csv=Path(csv_path).name, report=path.name, folder=path.parent))
         else:
             self.log_message(tr("Report saved: {path}", path=path))
+
+    # ================================================================ pause / continue
+    def save_session(self, state: str = STATE_RUNNING) -> bool:
+        """Write the session file of the running series (start, every step, pause)."""
+        runner = self.runner
+        if self.session_file is None or runner.loop is None or self.session_csv is None:
+            return False
+        try:
+            write_session(self.session_file, session_data(
+                runner.record, runner.plan, runner.loop, self.session_csv, self.session_format,
+                state, self.interruptions))
+            return True
+        except OSError as error:
+            self.log_message(tr("Session could not be saved: {error}", error=error), "warn")
+            return False
+
+    def pause_series(self):
+        if self.runner.loop is None:
+            QMessageBox.information(self, APP_NAME, tr("Only a running measurement series can "
+                                                       "be paused."))
+            return
+        if self.session_file is None:
+            QMessageBox.information(self, APP_NAME, tr("The series cannot be paused: its CSV "
+                                                       "file could not be created."))
+            return
+        self.runner.pause()
+
+    def _series_paused(self, record):
+        self.interruptions.append({"paused_at": datetime.now().astimezone().isoformat(
+            timespec="seconds"), "continued_at": None})
+        if self.save_session(STATE_PAUSED):
+            self.log_message(tr("Session saved: {path} – continue with Ctrl+O, also after a "
+                                "restart.", path=self.session_file))
+        self.session_file = None
+
+    def _series_finished(self, record, csv_path):
+        if self.session_file is None:
+            return
+        try:
+            mark_finished(self.session_file)
+        except (OSError, ValueError) as error:
+            self.log_message(tr("Session could not be saved: {error}", error=error), "warn")
+        self.session_file = None
+
+    def open_session(self, path: Path | str | None = None) -> bool:
+        """Continue a paused (or crashed) series from its session file."""
+        if self.busy():
+            QMessageBox.information(self, APP_NAME, tr("Not available during a measurement."))
+            return False
+        if not path:
+            path, _ = QFileDialog.getOpenFileName(self, tr("Continue series"),
+                                                  str(self.report_card.folder()),
+                                                  tr("Session files (*.json)"))
+            if not path:
+                return False
+        path = Path(path)
+
+        def refuse(problems: list[str]) -> bool:
+            QMessageBox.warning(self, APP_NAME, "\n\n".join(
+                [tr("The series cannot be continued:")] + problems))
+            return False
+
+        try:
+            data = read_session(path)
+        except ValueError as error:
+            return refuse([str(error)])
+        if data.get("state") == STATE_FINISHED:
+            return refuse([tr("This series has already been finished.")])
+        if bool(data.get("demo")) != self.demo:
+            return refuse([tr("A demo series can only be continued in demo mode, a real one "
+                              "only with real instruments.")])
+        devices, problems = check_devices(data, self.devices)
+        csv_path, csv_problems = check_csv(data, path.parent)
+        if problems or csv_problems:
+            return refuse(problems + csv_problems)
+        try:
+            record, plan, loop = restore(data, devices)
+        except (KeyError, TypeError, ValueError) as error:
+            return refuse([tr("The file cannot be read: {error}", error=error)])
+        if loop.index >= loop.total:
+            return refuse([tr("This series has no steps left.")])
+        fmt = str(data["csv"].get("format") or self.csv_format)
+        try:
+            writer = LiveCsvWriter(csv_path, record, fmt, append=True)
+        except (OSError, KeyError) as error:
+            return refuse([str(error)])
+
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        self.interruptions = list(data.get("interruptions") or [])
+        if self.interruptions and not self.interruptions[-1].get("continued_at"):
+            self.interruptions[-1]["continued_at"] = now
+        else:   # not paused properly (e.g. a crash): from the last save on
+            self.interruptions.append({"paused_at": data.get("saved_at"), "continued_at": now,
+                                       "unplanned": True})
+        self.session_file, self.session_csv, self.session_format = path, csv_path, fmt
+        self.report_card.show_record(record)
+        self.profile_card.set_current(record.profile)
+        stability = plan.stability
+        self.plan_card.apply_profile({   # show the plan of the series (locked while it runs)
+            "mode": MODE_LOOP, "duration": plan.duration, "interval": plan.interval,
+            "stability": {"on": stability is not None,
+                          "window": stability.window if stability else 10,
+                          "limit": stability.limit if stability else 0.01,
+                          "relative": stability.relative if stability else True}})
+        self.results.clear_results()
+        self.results.show_record(record)
+        self.log_message(tr("Series \"{name}\" continued from {path}.",
+                            name=record.title or record.measurement_id, path=path.name))
+        self.runner.resume(plan, record, writer, loop)
+        return True
 
     # ================================================================ test profiles
     def save_profile(self):

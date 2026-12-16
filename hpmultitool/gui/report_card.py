@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLineEdit, QPushButton,
 from ..choice_lists import MODE_REMEMBER, ChoiceLists
 from ..demo import demo_output_dir
 from ..export import PURPOSES
-from ..i18n import tr
+from ..i18n import localize_number, tr
 from ..paths import autosave_dir
 from ..workspaces import (DEFAULT_FIELDS, FIELD_LABELS, HIDDEN, INCOMING_FIELDS,
                           REQUIRED)
@@ -235,6 +235,18 @@ class ReportCard(Card):
                 "note": self.note.text().strip(),
                 "operator": self.operator.text(),
                 "ambient_temperature": self.ambient_temperature()}
+
+    def show_record(self, record):
+        """The texts of a record (a continued series); the fields are locked while it runs."""
+        self.title.setText(record.title)
+        if not self.purpose.select_data(record.purpose):
+            self.purpose.select_data("")
+        for key in ("goal", "test_object", "test_plan", "supplier", "order_number", "batch",
+                    "note", "operator"):
+            getattr(self, key).setText(getattr(record, key))
+        temperature = record.ambient_temperature
+        self.temperature.setText("" if temperature is None else
+                                 localize_number(f"{temperature:g}"))
 
     def profile_data(self) -> dict:
         """The part of the card that belongs to a test profile."""

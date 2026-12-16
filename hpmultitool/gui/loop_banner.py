@@ -14,6 +14,7 @@ class LoopBanner(QFrame):
     repeat_requested = Signal()
     skip_requested = Signal()
     end_requested = Signal()
+    pause_requested = Signal()
 
     def __init__(self):
         super().__init__()
@@ -36,15 +37,20 @@ class LoopBanner(QFrame):
         self.skip_button = QPushButton(tr("Skip"))
         self.end_button = QPushButton(tr("End series"))
         self.end_button.setObjectName("Danger")
+        self.pause_button = QPushButton(tr("⏸  Pause"))
+        self.pause_button.setToolTip(tr("Pause the series and save it (Ctrl+S); continue later "
+                                        "with Ctrl+O, also after a restart"))
         for button in (self.measure_button, self.repeat_button, self.skip_button):
             buttons.addWidget(button)
         buttons.addStretch(1)
+        buttons.addWidget(self.pause_button)
         buttons.addWidget(self.end_button)
         layout.addLayout(buttons)
         self.measure_button.clicked.connect(self.measure_requested)
         self.repeat_button.clicked.connect(self.repeat_requested)
         self.skip_button.clicked.connect(self.skip_requested)
         self.end_button.clicked.connect(self.end_requested)
+        self.pause_button.clicked.connect(self.pause_requested)
         self.setVisible(False)
 
     def show_prompt(self, index: int, total: int, step, can_repeat: bool):
@@ -59,6 +65,8 @@ class LoopBanner(QFrame):
         for button in (self.measure_button, self.repeat_button, self.skip_button):
             button.setEnabled(True)
         self.measure_button.setText(tr("▶  Measure"))
+        self.pause_button.setText(tr("⏸  Pause"))
+        self.pause_button.setEnabled(True)
         self.measure_button.setFocus()
 
     def show_countdown(self, seconds: int):
@@ -70,3 +78,8 @@ class LoopBanner(QFrame):
         self.measure_button.setText(tr("measuring …"))
         self.repeat_button.setVisible(False)
         self.skip_button.setVisible(False)
+
+    def show_pause_requested(self):
+        """Pause asked for while a step is measured: it pauses when the step is done."""
+        self.pause_button.setText(tr("⏸  Pausing after this step …"))
+        self.pause_button.setEnabled(False)

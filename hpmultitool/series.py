@@ -120,6 +120,7 @@ class LoopState:
     index: int = 0
     countdown_end: float | None = None
     ending: bool = False
+    pause_requested: bool = False   # pause after the step that is being measured
 
     @property
     def total(self) -> int:

@@ -27,7 +27,7 @@ shown and which report fields are required – see <i>Workspaces</i>.</p>
 <p>Without instruments: switch on <b>Demo</b> in the header (workspace “Expert”, see
 <i>Demo mode</i>).</p>
 <p>Shortcuts: <b>F1</b> help, <b>F5</b> scan for instruments, <b>Enter</b> measure the next step of
-a series.</p>"""),
+a series, <b>Ctrl+S</b> pause a series, <b>Ctrl+O</b> continue a paused series.</p>"""),
         ("Connecting instruments", """
 <h2>Connecting instruments</h2>
 <ul>
@@ -272,7 +272,8 @@ instrument's list is shown. In every step each instrument measures its next obje
 red, DMM-2 → white). An instrument with a shorter list rests in the last steps; one without
 objects is not measured.</li>
 <li><i>Repeat last step</i> measures the previous object again (e.g. after a bad contact),
-<i>Skip</i> leaves an object out, <i>End series</i> finishes early.</li>
+<i>Skip</i> leaves an object out, <i>End series</i> finishes early, <i>⏸ Pause</i> interrupts the
+series to continue it later (see below).</li>
 <li>Alternatively <i>Automatically after a pause</i>: the next step starts after the pause.</li>
 </ol>
 <p>The <b>Overview</b> tab lists one line per object with n, x̄, s, s(x̄), t, h, u and the result
@@ -280,6 +281,29 @@ x̄ ± u. The report lists the results in the same order.</p>
 <p>What is measured and why (name, purpose, goal, test object, test plan, note, ambient
 temperature) is entered in the card <b>Report</b> before the start – see
 <i>Report & files</i>.</p>
+<h3>Pause and continue a series</h3>
+<p>A series over many objects can be interrupted – for a break, at the end of the shift or for
+another job – and continued later, also after the program or the PC was restarted.</p>
+<ul>
+<li><b>⏸ Pause</b> in the banner (or <b>Ctrl+S</b>): the step that is being measured is finished
+first, with all its readings; then the series pauses. The instruments are released (front panel
+usable again).</li>
+<li>The series is saved as a session file next to its CSV, with the same name and the ending
+<code>.json</code> (e.g. <code>20261215_093000_Cable.json</code>). It is also saved when the series
+starts and after every step, so after a crash the series can be continued from the last finished
+step.</li>
+<li><b>Ctrl+O</b> (<i>Continue series …</i>) opens the session file. The series continues with
+the next object; report texts, plan and instrument settings come from the file. The readings so
+far are shown again, the same CSV is continued and the report at the end covers the whole series
+with the same measurement ID. The pause shows as a gap in the time stamps.</li>
+<li>Before continuing, the program checks that the <b>same instruments</b> are connected (ID and
+identification with firmware; the port may differ) and that the <b>CSV is unchanged</b>. If not,
+continuing is refused and the message says why.</li>
+<li>A demo series can only be continued in demo mode, a real one only with real instruments. A
+finished series cannot be continued again.</li>
+<li>Pausing is only possible in a measurement series, not in a continuous measurement or in live
+mode.</li>
+</ul>
 <h3>Measure until stable</h3>
 <p>Instead of a fixed duration, each instrument measures until its readings have settled: the
 spread (max − min) of the last N readings must be within a limit, either in % of the reading or
@@ -534,7 +558,8 @@ fest, was angezeigt wird und welche Protokollfelder Pflicht sind – siehe
 <p>Ohne Geräte: in der Kopfzeile <b>Demo</b> einschalten (Arbeitsbereich „Experte“, siehe
 <i>Demo-Modus</i>).</p>
 <p>Tastenkürzel: <b>F1</b> Hilfe, <b>F5</b> Geräte suchen, <b>Enter</b> nächsten Schritt einer
-Messreihe messen.</p>"""),
+Messreihe messen, <b>Strg+S</b> Messreihe pausieren, <b>Strg+O</b> pausierte Messreihe
+fortsetzen.</p>"""),
         ("Geräte anschließen", """
 <h2>Geräte anschließen</h2>
 <ul>
@@ -793,7 +818,7 @@ rot, DMM-2 → weiß). Ein Gerät mit kürzerer Liste pausiert in den letzten Sc
 Objekte wird nicht gemessen.</li>
 <li><i>Letzten Schritt wiederholen</i> misst das vorige Objekt erneut (z. B. nach einem
 Wackelkontakt), <i>Überspringen</i> lässt ein Objekt aus, <i>Messreihe beenden</i> bricht vorzeitig
-ab.</li>
+ab, <i>⏸ Pause</i> unterbricht die Messreihe, um sie später fortzusetzen (siehe unten).</li>
 <li>Alternativ <i>Automatisch nach Pause</i>: der nächste Schritt startet nach Ablauf der
 Pause.</li>
 </ol>
@@ -802,6 +827,31 @@ Ergebnis x̄ ± u. Das Protokoll listet die Ergebnisse in derselben Reihenfolge.
 <p>Was und warum gemessen wird (Name, Zweck, Ziel, Prüfling, Prüfplan, Notiz,
 Umgebungstemperatur), steht vor dem Start in der Karte <b>Protokoll</b> – siehe
 <i>Protokoll & Dateien</i>.</p>
+<h3>Messreihe pausieren und fortsetzen</h3>
+<p>Eine Messreihe über viele Objekte lässt sich unterbrechen – für eine Pause, zum Schichtende
+oder für eine andere Aufgabe – und später fortsetzen, auch nach einem Neustart von Programm oder
+PC.</p>
+<ul>
+<li><b>⏸ Pause</b> im Banner (oder <b>Strg+S</b>): Der gerade laufende Schritt wird erst mit allen
+Messwerten zu Ende gemessen, dann pausiert die Messreihe. Die Geräte werden freigegeben
+(Frontplatte wieder bedienbar).</li>
+<li>Die Messreihe wird als Sitzungsdatei neben ihrer CSV gespeichert, mit demselben Namen und der
+Endung <code>.json</code> (z. B. <code>20261215_093000_Kabel.json</code>). Gespeichert wird auch
+beim Start und nach jedem Schritt – nach einem Absturz lässt sich die Messreihe ab dem letzten
+fertigen Schritt fortsetzen.</li>
+<li><b>Strg+O</b> (<i>Messreihe fortsetzen …</i>) öffnet die Sitzungsdatei. Die Messreihe geht mit
+dem nächsten Objekt weiter; Protokolltexte, Messablauf und Geräteeinstellungen kommen aus der
+Datei. Die bisherigen Messwerte werden wieder angezeigt, dieselbe CSV wird weitergeschrieben, und
+das Protokoll am Ende umfasst die ganze Messreihe mit derselben Mess-ID. Die Pause zeigt sich als
+Lücke in den Zeitstempeln.</li>
+<li>Vor dem Fortsetzen prüft das Programm, ob <b>dieselben Geräte</b> angeschlossen sind (Kennung
+und Identifikation mit Firmware; der Port darf sich ändern) und ob die <b>CSV unverändert</b> ist.
+Wenn nicht, wird das Fortsetzen abgebrochen und die Meldung nennt den Grund.</li>
+<li>Eine Demo-Messreihe lässt sich nur im Demo-Modus fortsetzen, eine echte nur mit echten
+Geräten. Eine abgeschlossene Messreihe lässt sich nicht erneut fortsetzen.</li>
+<li>Pausieren geht nur bei einer Messreihe, nicht bei einer fortlaufenden Messung oder im
+Live-Modus.</li>
+</ul>
 <h3>Messen bis stabil</h3>
 <p>Statt einer festen Dauer misst jedes Gerät, bis sich die Werte beruhigt haben: Die Spannweite
 (Max − Min) der letzten N Messwerte muss innerhalb einer Grenze liegen – in % vom Messwert oder

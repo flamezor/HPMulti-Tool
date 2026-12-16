@@ -44,7 +44,7 @@ shown and which report fields are required – see <i>Workspaces</i>.</p>
 <p>Without instruments: switch on <b>Demo</b> in the header (workspace “Expert”, see
 <i>Demo mode</i>).</p>
 <p>Shortcuts: <b>F1</b> help, <b>F5</b> scan for instruments, <b>Enter</b> measure the next step of
-a series.</p>
+a series, <b>Ctrl+S</b> pause a series, <b>Ctrl+O</b> continue a paused series.</p>
 
 ## Connecting instruments
 
@@ -296,7 +296,8 @@ instrument's list is shown. In every step each instrument measures its next obje
 red, DMM-2 → white). An instrument with a shorter list rests in the last steps; one without
 objects is not measured.</li>
 <li><i>Repeat last step</i> measures the previous object again (e.g. after a bad contact),
-<i>Skip</i> leaves an object out, <i>End series</i> finishes early.</li>
+<i>Skip</i> leaves an object out, <i>End series</i> finishes early, <i>⏸ Pause</i> interrupts the
+series to continue it later (see below).</li>
 <li>Alternatively <i>Automatically after a pause</i>: the next step starts after the pause.</li>
 </ol>
 <p>The <b>Overview</b> tab lists one line per object with n, x̄, s, s(x̄), t, h, u and the result
@@ -304,6 +305,29 @@ x̄ ± u. The report lists the results in the same order.</p>
 <p>What is measured and why (name, purpose, goal, test object, test plan, note, ambient
 temperature) is entered in the card <b>Report</b> before the start – see
 <i>Report & files</i>.</p>
+<h3>Pause and continue a series</h3>
+<p>A series over many objects can be interrupted – for a break, at the end of the shift or for
+another job – and continued later, also after the program or the PC was restarted.</p>
+<ul>
+<li><b>⏸ Pause</b> in the banner (or <b>Ctrl+S</b>): the step that is being measured is finished
+first, with all its readings; then the series pauses. The instruments are released (front panel
+usable again).</li>
+<li>The series is saved as a session file next to its CSV, with the same name and the ending
+<code>.json</code> (e.g. <code>20261215_093000_Cable.json</code>). It is also saved when the series
+starts and after every step, so after a crash the series can be continued from the last finished
+step.</li>
+<li><b>Ctrl+O</b> (<i>Continue series …</i>) opens the session file. The series continues with
+the next object; report texts, plan and instrument settings come from the file. The readings so
+far are shown again, the same CSV is continued and the report at the end covers the whole series
+with the same measurement ID. The pause shows as a gap in the time stamps.</li>
+<li>Before continuing, the program checks that the <b>same instruments</b> are connected (ID and
+identification with firmware; the port may differ) and that the <b>CSV is unchanged</b>. If not,
+continuing is refused and the message says why.</li>
+<li>A demo series can only be continued in demo mode, a real one only with real instruments. A
+finished series cannot be continued again.</li>
+<li>Pausing is only possible in a measurement series, not in a continuous measurement or in live
+mode.</li>
+</ul>
 <h3>Measure until stable</h3>
 <p>Instead of a fixed duration, each instrument measures until its readings have settled: the
 spread (max − min) of the last N readings must be within a limit, either in % of the reading or
